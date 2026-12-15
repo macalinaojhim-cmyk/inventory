@@ -13,7 +13,7 @@ export function ProductProvider({ children }) {
   const getItems = async () => {
     try {
       const response = await fetch(
-        "http://localhost/inventory/server/getProducts.php"
+        "http://localhost:8000/getProducts.php"
       );
 
       const data = await response.json();

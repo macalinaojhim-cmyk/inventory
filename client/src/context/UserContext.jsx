@@ -1,4 +1,5 @@
 import { createContext, useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
 
 export const UserContext = createContext();
 
@@ -8,35 +9,28 @@ export function UserProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState("");
 
-  async function login(form) {
-
+ async function login(form) {
     const formData = new FormData(form);
 
+    const credentials = {
+        email: formData.get("email"),
+        password: formData.get("password"),
+    };
+
     try {
+        const data = await apiRequest("/auth/login", {
+            method: "POST",
+            body: JSON.stringify(credentials),
+        });
 
-      const response = await fetch(
-        "http://localhost/inventory/server/login.php",
-        {
-          method: "POST",
-          body: formData,
-          credentials: "include"
-        }
-      );
-
-      const data = await response.json();
-
-      if (data.success) {
-        setUser(data.user?.username ?? "");
+        setUser(data.user.username);
         setIsLoggedIn(true);
-      } else {
-        setIsLoggedIn(false);
-        alert(data.message);
-      }
 
     } catch (error) {
-      console.error("Login failed:", error);
+        console.error("Login failed:", error);
+        alert(error.message);
     }
-  }
+}
 
   async function logout() {
     await fetch(
@@ -51,7 +45,7 @@ export function UserProvider({ children }) {
   }
 
   useEffect(() => {
-    checkSession();
+    
   }, []);
 
   async function checkSession() {
