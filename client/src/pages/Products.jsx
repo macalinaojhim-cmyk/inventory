@@ -31,13 +31,12 @@ function Products() {
   const [showModal, setShowModal] = useState(false);
   const { productList, addProduct, loading, categories, getStatus, getStatusValue, deleteModal, setDeleteModal } = useContext(ProductContext);
 
-  const [name, setName] = useState("");
+  const [productName, setProductName] = useState("");
   const [category, setCategory] = useState("Others");
-  const [dailyDemand, setDaiyDemand] = useState(0);
+  const [annualDemand, setAnnualDemand] = useState(0);
   const [leadTime, setLeadTime] = useState(0);
-  const [orderingCost, setSetOrderingCost] = useState(0);
-  const [holdingCost, setHoldingCost] = useState("0");
-  const [stock, setStock] = useState("");
+  const [costPerOrder, setCostPerOrder] = useState(0);
+  const [holdingCost, setHoldingCost] = useState(0);
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -54,7 +53,7 @@ function Products() {
   const filteredProducts = productList.filter((product) => {
     const matchesSearch =
       query === "" ||
-      product.name.toLowerCase().includes(query) ||
+      product.productName.toLowerCase().includes(query) ||
       product.category.toLowerCase().includes(query);
 
     const matchesCategory =
@@ -73,31 +72,28 @@ function Products() {
   const paginatedProducts = filteredProducts.slice(pageStart, pageEnd);
 
   function handleSubmit(e) {
-    e.preventDefault();
+  e.preventDefault();
 
-    const newProduct = {
-      name: name,
-      category: category,
-      daily_demand: Number(dailyDemand),
-      lead_time: Number(leadTime),
-      ordering_cost: Number(orderingCost),
-      holding_cost: Number(holdingCost),
-      stock: Number(stock),
+  const newProduct = {
+    productName,
+    category,
+    annualDemand: Number(annualDemand),
+    leadTime: Number(leadTime),
+    costPerOrder: Number(costPerOrder),
+    holdingCost: Number(holdingCost)
+  };
 
-    };
+  addProduct(newProduct);
 
-    addProduct(newProduct);
+  setProductName("");
+  setCategory("Others");
+  setAnnualDemand(0);
+  setLeadTime(0);
+  setCostPerOrder(0);
+  setHoldingCost(0);
 
-    setName("");
-    setCategory("Others");
-    setDaiyDemand("");
-    setLeadTime("");
-    setSetOrderingCost("");
-    setHoldingCost("");
-    setStock("");
-
-    setShowModal(false);
-  }
+  setShowModal(false);
+}
 
   return (
     <div>
@@ -189,16 +185,16 @@ function Products() {
                   </tr>
                 ) : (
                   paginatedProducts.map((product) => (
-                    <tr key={product.id}>
-                      <td className="product-name">{product.name}</td>
+                    <tr key={product.productId}>
+                      <td className="product-name">{product.productName}</td>
                       <td>
                         <span className="category-badge">{product.category}</span>
                       </td>
-                      <td>{product.stock}</td>
-                      <td>{product.daily_demand}</td>
-                      <td>{product.lead_time} days</td>
-                      <td>₱{Number(product.ordering_cost).toLocaleString()}</td>
-                      <td>₱{Number(product.holding_cost).toLocaleString()}</td>
+                      <td>{product.currentStock}</td>
+                      <td>{product.annualDemand / 365}</td>
+                      <td>{product.leadTime} days</td>
+                      <td>₱{Number(product.costPerOrder).toLocaleString()}</td>
+                      <td>₱{Number(product.holdingCost).toLocaleString()}</td>
                       <td>{product.eoq}</td>
                       <td>{product.eoi}</td>
                       <td>{product.rop}</td>
@@ -209,7 +205,7 @@ function Products() {
                         <button
                           type="button"
                           className="table-action-btn"
-                          aria-label={`Record stock movement for ${product.name}`}
+                          aria-label={`Record stock movement for ${product.productName}`}
                           onClick={() => setMovementRow(product)}
                         >
                           <ArrowRightLeft size={15} />
@@ -217,7 +213,7 @@ function Products() {
                         <button
                           type="button"
                           className="table-action-btn"
-                          aria-label={`Edit ${product.name}`}
+                          aria-label={`Edit ${product.productName}`}
                           onClick={() => setEditRow(product)}
                         >
                           <Pencil size={15} />
@@ -225,9 +221,9 @@ function Products() {
                         <button
                           type="button"
                           className="table-action-btn"
-                          aria-label={`Delete ${product.name}`}
+                          aria-label={`Delete ${product.productName}`}
                           onClick={() => {
-                            setDeleteId(product.id);
+                            setDeleteId(product.productId);
                             setDeleteModal(true);
                           }}
                         >
@@ -327,12 +323,12 @@ function Products() {
             <form onSubmit={handleSubmit}>
               <div className="form">
                 <div className="form-group">
-                  <label htmlFor="product-name">Product Name</label>
+                  <label htmlFor="product-productName">Product Name</label>
                   <input
-                    id="product-name"
+                    id="product-productName"
                     type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    value={productName}
+                    onChange={(e) => setProductName(e.target.value)}
                     placeholder="Enter product name"
                     required
                   />
@@ -354,12 +350,12 @@ function Products() {
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="daily-demand">Daily Demand</label>
+                    <label htmlFor="annual-demand">Annual Demand</label>
                     <input
-                      id="daily-demand"
+                      id="annual-demand"
                       type="number"
-                      value={dailyDemand}
-                      onChange={(e) => setDaiyDemand(e.target.value)}
+                      value={annualDemand}
+                      onChange={(e) => setAnnualDemand(e.target.value)}
                       placeholder="0"
                       min="0"
                       required
@@ -380,12 +376,12 @@ function Products() {
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="ordering-cost">Ordering Cost</label>
+                    <label htmlFor="cost-per-order">Cost per Order</label>
                     <input
-                      id="ordering-cost"
+                      id="cost-per-order"
                       type="number"
-                      value={orderingCost}
-                      onChange={(e) => setSetOrderingCost(e.target.value)}
+                      value={costPerOrder}
+                      onChange={(e) => setCostPerOrder(e.target.value)}
                       placeholder="1.4"
                       min="0"
                       required
@@ -400,19 +396,6 @@ function Products() {
                       value={holdingCost}
                       onChange={(e) => setHoldingCost(e.target.value)}
                       placeholder="0.5"
-                      min="0"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label htmlFor="stock">Stock</label>
-                    <input
-                      id="stock"
-                      type="number"
-                      value={stock}
-                      onChange={(e) => setStock(e.target.value)}
-                      placeholder="Enter stock quantity"
                       min="0"
                       required
                     />

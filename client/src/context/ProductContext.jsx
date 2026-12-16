@@ -1,4 +1,5 @@
 import { createContext, useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
 
 export const ProductContext = createContext();
 
@@ -6,31 +7,24 @@ export function ProductProvider({ children }) {
   const [productList, setProductList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
-  const [transactions, setTransactions] = useState([]);
 
   const [categories, setCategories] = useState([]);
 
   const getItems = async () => {
-    try {
-      const response = await fetch(
-        "http://localhost:8000/getProducts.php"
-      );
+  try {
+    const data = await apiRequest("/products");
 
-      const data = await response.json();
+    setProductList(data);
 
-      console.log("API data:", data);
+  } catch (error) {
+    console.error("Error fetching products:", error);
+  } finally {
+    setLoading(false);
+  }
+};
 
-      setProductList(data);
-
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
   useEffect(() => {
     getItems();
-    getTransactions();
   }, []);
 
   useEffect(() => {
@@ -42,63 +36,61 @@ export function ProductProvider({ children }) {
   }, [productList]);
 
   async function editProduct(id, updatedProduct) {
-    try {
-      const formData = new FormData();
-
-      formData.append("id", id);
-      formData.append("name", updatedProduct.name);
-      formData.append("category", updatedProduct.category);
-      formData.append("stock", updatedProduct.stock);
-      formData.append("daily_demand", updatedProduct.daily_demand);
-      formData.append("lead_time", updatedProduct.lead_time);
-      formData.append("ordering_cost", updatedProduct.ordering_cost);
-      formData.append("holding_cost", updatedProduct.holding_cost);
-
-      const response = await fetch(
-        "http://localhost/inventory/server/editProduct.php",
-        {
-          method: "POST",
-          body: formData
-        }
-      );
-
-      const data = await response.json();
-
-      console.log(data);
-
-      if (data.success) {
-        await getItems();
-      }
-
-      return data;
-
-    } catch (error) {
-      console.error("Error editing product:", error);
-    }
-  }
-
-  async function addProduct(product) {
-    const formData = new FormData();
-
-    formData.append("name", product.name);
-    formData.append("category", product.category);
-    formData.append("stock", product.stock);
-    formData.append("daily_demand", product.daily_demand);
-    formData.append("lead_time", product.lead_time);
-    formData.append("ordering_cost", product.ordering_cost);
-    formData.append("holding_cost", product.holding_cost);
-
-    const response = await fetch("http://localhost/inventory/server/addProduct.php", {
-      method: "POST",
-      body: formData
+  try {
+    const data = await apiRequest(`/products/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({
+        productName: updatedProduct.productName,
+        category: updatedProduct.category,
+        annualDemand: updatedProduct.annualDemand,
+        costPerOrder: updatedProduct.costPerOrder,
+        holdingCost: updatedProduct.holdingCost,
+        leadTime: updatedProduct.leadTime,
+        currentStock: updatedProduct.currentStock
+      })
     });
 
-    const data = await response.json();
-
-    console.log(data);
     await getItems();
-  };
 
+    return data;
+
+  } catch (error) {
+    console.error("Error editing product:", error);
+
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
+
+  async function addProduct(product) {
+  try {
+    const data = await apiRequest("/products", {
+      method: "POST",
+      body: JSON.stringify({
+        productName: product.productName,
+        category: product.category,
+        annualDemand: product.annualDemand,
+        costPerOrder: product.costPerOrder,
+        holdingCost: product.holdingCost,
+        leadTime: product.leadTime
+      })
+    });
+
+    await getItems();
+
+    return data;
+
+  } catch (error) {
+    console.error("Error adding product:", error);
+
+    return {
+      success: false,
+      message: error.message
+    };
+  }
+}
 
   async function deleteProduct(id) {
     try {
@@ -130,19 +122,19 @@ export function ProductProvider({ children }) {
 
   function getTotalStocks(products) {
     return products.reduce((total, product) => {
-      return total + Number(product.stock);
+      return total + Number(product.currentStock);
     }, 0);
   }
 
   function getLowStock() {
     return productList.filter(
-      (product) => Number(product.stock) <= product.rop
+      (product) => Number(product.currentStock) <= product.rop
     );
   }
 
 
   function getStatus(product) {
-    const stock = Number(product.stock);
+    const stock = Number(product.currentStock);
     const reorderPoint = Number(product.rop);
 
     if (stock <= 0) {
@@ -188,7 +180,7 @@ export function ProductProvider({ children }) {
   }
 
   function getStatusValue(product){
-    const stock = Number(product.stock);
+    const stock = Number(product.currentStock);
     const reorderPoint = Number(product.rop);
 
     if(stock===0){
@@ -197,52 +189,6 @@ export function ProductProvider({ children }) {
       return "lowStock";
     } else {
       return "inStock";
-    }
-  }
-
-  async function getTransactions(){
-    try{
-      const response = await fetch("http://localhost/inventory/server/transactions/getTransaction.php", {
-        credentials: "include"
-      });
-      const data = await response.json();
-
-      setTransactions(Array.isArray(data.transactions) ? data.transactions : []);
-    }catch(error){
-      console.error(error);
-      setTransactions([]);
-    }
-  }
-
-  async function addTransaction(productId, transactionType, quantity) {
-    const formData = new FormData();
-
-    formData.append("product_id", productId);
-    formData.append("transaction_type", transactionType);
-    formData.append("quantity", quantity);
-
-    try {
-      const response = await fetch(
-        "http://localhost/inventory/server/transactions/addTransaction.php",
-        {
-          method: "POST",
-          body: formData,
-          credentials: "include"
-        }
-      );
-
-      const data = await response.json();
-
-      if (data.success) {
-        await Promise.all([getTransactions(), getItems()]);
-      }
-
-      return data;
-
-    } catch (error) {
-      console.error("Error adding transaction:", error);
-
-      return { success: false, message: "Could not reach the server" };
     }
   }
 
