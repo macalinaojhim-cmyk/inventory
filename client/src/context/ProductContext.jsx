@@ -1,7 +1,51 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useState } from "react";
 import { apiRequest } from "../services/api";
+import { getProductMetrics, calculateROP } from "../utils/productMetrics";
 
 export const ProductContext = createContext();
+
+/**
+ * GET /products is expected to return the product list. Depending on the
+ * Express handler it may come back as a bare array or wrapped in an object,
+ * so both shapes are accepted here instead of assuming one.
+ */
+function toProductList(data) {
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  if (Array.isArray(data?.products)) {
+    return data.products;
+  }
+
+  if (Array.isArray(data?.data)) {
+    return data.data;
+  }
+
+  return [];
+}
+
+/**
+ * Only the fields that exist on the Prisma Product model are sent to the API.
+ * Nothing else (no id, no derived values, no legacy PHP field names).
+ *
+ * PUT is treated as a full replace, so callers must pass the complete product.
+ */
+function toProductPayload(product) {
+  return {
+    productName: product.productName,
+    category: product.category,
+    annualDemand: Number(product.annualDemand) || 0,
+    costPerOrder: Number(product.costPerOrder) || 0,
+    holdingCost: Number(product.holdingCost) || 0,
+    leadTime: Number(product.leadTime) || 0,
+    currentStock: Number(product.currentStock) || 0,
+  };
+}
+
+function sameId(a, b) {
+  return String(a) === String(b);
+}
 
 export function ProductProvider({ children }) {
   const [productList, setProductList] = useState([]);
@@ -10,132 +54,152 @@ export function ProductProvider({ children }) {
 
   const [categories, setCategories] = useState([]);
 
-  const getItems = async () => {
-  try {
-    const data = await apiRequest("/products");
+  const getItems = useCallback(async () => {
+    try {
+      const data = await apiRequest("/products");
 
-    setProductList(data);
+      setProductList(toProductList(data));
 
-  } catch (error) {
-    console.error("Error fetching products:", error);
-  } finally {
-    setLoading(false);
-  }
-};
+      return { success: true };
+    } catch (error) {
+      console.error("Error fetching products:", error);
 
-  useEffect(() => {
-    getItems();
+      return { success: false, message: error.message };
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
+    getItems();
+  }, [getItems]);
+
+  useEffect(() => {
     const uniqueCategories = [
-      ...new Set(productList.map((product) => product.category))
+      ...new Set(
+        productList
+          .map((product) => product.category)
+          .filter((category) => Boolean(category))
+      )
     ];
 
     setCategories(uniqueCategories);
   }, [productList]);
 
-  async function editProduct(id, updatedProduct) {
-  try {
-    const data = await apiRequest(`/products/${id}`, {
-      method: "PUT",
-      body: JSON.stringify({
-        productName: updatedProduct.productName,
-        category: updatedProduct.category,
-        annualDemand: updatedProduct.annualDemand,
-        costPerOrder: updatedProduct.costPerOrder,
-        holdingCost: updatedProduct.holdingCost,
-        leadTime: updatedProduct.leadTime,
-        currentStock: updatedProduct.currentStock
-      })
-    });
-
-    await getItems();
-
-    return data;
-
-  } catch (error) {
-    console.error("Error editing product:", error);
-
-    return {
-      success: false,
-      message: error.message
-    };
-  }
-}
-
   async function addProduct(product) {
-  try {
-    const data = await apiRequest("/products", {
-      method: "POST",
-      body: JSON.stringify({
-        productName: product.productName,
-        category: product.category,
-        annualDemand: product.annualDemand,
-        costPerOrder: product.costPerOrder,
-        holdingCost: product.holdingCost,
-        leadTime: product.leadTime
-      })
-    });
+    try {
+      const data = await apiRequest("/products", {
+        method: "POST",
+        body: JSON.stringify(toProductPayload(product)),
+      });
 
-    await getItems();
+      await getItems();
 
-    return data;
+      return { success: true, data };
+    } catch (error) {
+      console.error("Error adding product:", error);
 
-  } catch (error) {
-    console.error("Error adding product:", error);
-
-    return {
-      success: false,
-      message: error.message
-    };
+      return {
+        success: false,
+        message: error.message
+      };
+    }
   }
-}
+
+  async function editProduct(id, updatedProduct) {
+    try {
+      const data = await apiRequest(`/products/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(toProductPayload(updatedProduct)),
+      });
+
+      await getItems();
+
+      return { success: true, data };
+    } catch (error) {
+      console.error("Error editing product:", error);
+
+      return {
+        success: false,
+        message: error.message
+      };
+    }
+  }
+
+  /**
+   * Stock movement used by StockMovementModal and the Low Stock "Reorder"
+   * button. The API contract only exposes PUT /products/:id, so a movement is
+   * applied by writing the recalculated currentStock back onto the product.
+   * No transaction/history record is created.
+   */
+  async function adjustStock(product, quantity, type = "STOCK IN") {
+    const amount = Number(quantity);
+    const currentStock = Number(product?.currentStock) || 0;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return { success: false, message: "Enter a quantity greater than zero." };
+    }
+
+    const nextStock =
+      type === "STOCK OUT" ? currentStock - amount : currentStock + amount;
+
+    if (nextStock < 0) {
+      return {
+        success: false,
+        message: "Stock cannot go below zero."
+      };
+    }
+
+    return editProduct(product.productId, {
+      ...product,
+      currentStock: nextStock
+    });
+  }
 
   async function deleteProduct(id) {
+    if (id === undefined || id === null || id === "") {
+      console.error("deleteProduct called without a productId");
+
+      return { success: false, message: "Missing product id." };
+    }
+
     try {
-      const response = await fetch(
-        "http://localhost/inventory/server/deleteProduct.php",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: `id=${id}`,
-        }
-      );
-
-      const data = await response.json();
-
-      console.log(data);
+      await apiRequest(`/products/${id}`, {
+        method: "DELETE"
+      });
 
       setProductList((currentProducts) =>
-        currentProducts.filter((product) => product.id !== id)
+        currentProducts.filter((product) => !sameId(product.productId, id))
       );
 
       setDeleteModal(false);
 
+      return { success: true };
     } catch (error) {
-      console.error(error);
+      console.error("Error deleting product:", error);
+
+      return { success: false, message: error.message };
     }
   }
 
   function getTotalStocks(products) {
     return products.reduce((total, product) => {
-      return total + Number(product.currentStock);
+      return total + (Number(product.currentStock) || 0);
     }, 0);
   }
 
-  function getLowStock() {
-    return productList.filter(
-      (product) => Number(product.currentStock) <= product.rop
-    );
+  /** Products at or below their reorder point (ROP is derived, not stored). */
+  function getLowStock(products = productList) {
+    return products.filter((product) => {
+      const stock = Number(product.currentStock) || 0;
+
+      return stock <= calculateROP(product);
+    });
   }
 
-
   function getStatus(product) {
-    const stock = Number(product.currentStock);
-    const reorderPoint = Number(product.rop);
+    const stock = Number(product.currentStock) || 0;
+    const reorderPoint = calculateROP(product);
 
     if (stock <= 0) {
       return (
@@ -179,13 +243,13 @@ export function ProductProvider({ children }) {
     }
   }
 
-  function getStatusValue(product){
-    const stock = Number(product.currentStock);
-    const reorderPoint = Number(product.rop);
+  function getStatusValue(product) {
+    const stock = Number(product.currentStock) || 0;
+    const reorderPoint = calculateROP(product);
 
-    if(stock===0){
+    if (stock <= 0) {
       return "outOfStock";
-    }else if (stock <= reorderPoint){
+    } else if (stock <= reorderPoint) {
       return "lowStock";
     } else {
       return "inStock";
@@ -198,10 +262,10 @@ export function ProductProvider({ children }) {
       deleteProduct,
       categories,
 
-      transactions,
-      getTransactions, addTransaction,
+      adjustStock,
 
       getLowStock, getStatus, getStatusValue,
+      getProductMetrics,
 
       deleteModal, setDeleteModal,
       getTotalStocks,

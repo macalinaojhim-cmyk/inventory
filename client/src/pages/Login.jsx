@@ -14,7 +14,11 @@ export default function Login() {
         setLoading(true);
 
         try {
-            await login(e.target);
+            const result = await login(e.target);
+
+            if (!result?.success) {
+                alert(result?.message ?? "Login failed");
+            }
         } finally {
             setLoading(false);
         }
