@@ -1,8 +1,9 @@
 import { useContext, useState } from "react";
+import { Link } from "react-router-dom";
 import { ProductContext } from "../context/ProductContext";
 import { Bouncy } from 'ldrs/react'
 import 'ldrs/react/Bouncy.css'
-import { Pencil, Trash, ArrowRightLeft } from "lucide-react";
+import { Pencil, Trash, ArrowRightLeft, History } from "lucide-react";
 import EditProductModal from "../components/EditProductModal";
 import Delete from "../components/Delete";
 import StockMovementModal from "../components/StockMovementModal";
@@ -37,7 +38,9 @@ function Products() {
   const [leadTime, setLeadTime] = useState(0);
   const [costPerOrder, setCostPerOrder] = useState(0);
   const [holdingCost, setHoldingCost] = useState(0);
-  const [currentStock, setCurrentStock] = useState(0);
+  // New products always start at zero stock; stock changes only through
+  // POST /transactions (StockMovementModal), never through product CRUD.
+  // The add form therefore has no stock input.
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -82,7 +85,6 @@ function Products() {
     leadTime: Number(leadTime),
     costPerOrder: Number(costPerOrder),
     holdingCost: Number(holdingCost),
-    currentStock: Number(currentStock)
   };
 
   const result = await addProduct(newProduct);
@@ -98,7 +100,6 @@ function Products() {
   setLeadTime(0);
   setCostPerOrder(0);
   setHoldingCost(0);
-  setCurrentStock(0);
 
   setShowModal(false);
 }
@@ -213,6 +214,14 @@ function Products() {
                             {getStatus(product)}
                           </td>
                           <td>
+                            <Link
+                              className="table-action-btn"
+                              to={`/transactions?productId=${product.productId}&productName=${encodeURIComponent(product.productName)}`}
+                              aria-label={`View transaction history for ${product.productName}`}
+                              title="Transaction history"
+                            >
+                              <History size={15} />
+                            </Link>
                             <button
                               type="button"
                               className="table-action-btn"
@@ -413,18 +422,6 @@ function Products() {
                     />
                   </div>
 
-                  <div className="form-group">
-                    <label htmlFor="current-stock">Current Stock</label>
-                    <input
-                      id="current-stock"
-                      type="number"
-                      value={currentStock}
-                      onChange={(e) => setCurrentStock(e.target.value)}
-                      placeholder="0"
-                      min="0"
-                      required
-                    />
-                  </div>
                 </div>
 
 

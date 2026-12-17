@@ -14,6 +14,7 @@ export default function Sidebar() {
                 <nav>
                     <Link to="/">Dashboard</Link>
                     <Link to="/products">Products</Link>
+                    <Link to="/transactions">Transactions</Link>
                     <Link>Orders</Link>
                 </nav>
             </div><button className="logout-btn" onClick={logout}>

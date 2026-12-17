@@ -45,7 +45,7 @@ export default function LowStockAlert() {
             {reorderItem && (
                 <StockMovementModal
                     product={reorderItem}
-                    defaultType="STOCK IN"
+                    defaultType="STOCK_IN"
                     suggestedQuantity={getProductMetrics(reorderItem).eoq}
                     onClose={() => setReorderItem(null)}
                 />
