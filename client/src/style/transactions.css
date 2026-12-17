@@ -70,6 +70,19 @@
   margin-top: 16px;
 }
 
+/* Confirmed successful movement: submission is permanently locked and only
+   a Done action is offered. */
+.edit-modal-overlay .movement-success {
+  text-align: left;
+}
+
+.edit-modal-overlay .movement-success-title {
+  margin: 16px 0 0;
+  color: #15803d;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 @media (max-width: 768px) {
   .transactions-product-filter {
     align-items: stretch;

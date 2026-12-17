@@ -29,9 +29,13 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
     const [warning, setWarning] = useState("");
-    // After an ambiguous failure the POST outcome is unknown. Keep the
-    // submission blocked until the user has successfully refreshed and can
-    // verify stock/history; only then may they record another movement.
+    // Two distinct blocked states:
+    // - `confirmedSubmitted`: the POST is confirmed successful, so this exact
+    //   movement must never be submitted again (permanent guard, even if the
+    //   follow-up refresh fails). Only a Done/success view is offered.
+    // - `awaitingVerification`: the POST outcome is ambiguous (network). The
+    //   user may refresh and then record a NEW movement.
+    const [confirmedSubmitted, setConfirmedSubmitted] = useState(false);
     const [awaitingVerification, setAwaitingVerification] = useState(false);
 
     // Ref guard so a fast double-submit cannot fire two POSTs before
@@ -68,12 +72,13 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
     }
 
     const busy = saving || refreshing;
-    const canSubmit = !busy && !awaitingVerification && hasPositiveIntegerQuantity && !validationError;
+    const movementLocked = confirmedSubmitted || awaitingVerification;
+    const canSubmit = !busy && !movementLocked && hasPositiveIntegerQuantity && !validationError;
 
     async function handleSubmit(e) {
         e.preventDefault();
 
-        if (submittingRef.current || busy || awaitingVerification) {
+        if (submittingRef.current || busy || movementLocked) {
             return;
         }
 
@@ -105,16 +110,19 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
             });
 
             if (result?.success) {
+                // The transaction is CONFIRMED created. Lock this movement
+                // permanently — it must never be resubmitted.
+                setConfirmedSubmitted(true);
+
                 if (result?.refreshFailed) {
-                    // The transaction was created, but stock/history could
-                    // not be re-fetched. Keep the modal open, block further
-                    // submissions, and let the user retry only the refresh.
+                    // Transaction succeeded but stock/history could not be
+                    // re-fetched. Keep the modal open; the user can retry the
+                    // refresh, then Done. Do not re-enable submission.
                     setWarning(result?.warning ?? "The transaction was recorded, but stock and history could not be refreshed.");
-                    setAwaitingVerification(true);
                     return;
                 }
 
-                // Close only after successful transaction creation.
+                // Transaction succeeded and stock/history refreshed: close.
                 onClose();
                 return;
             }
@@ -148,8 +156,6 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
                 return;
             }
 
-            setError(backendMessage);
-
             if (result?.ambiguous) {
                 // POST outcome unknown — block another submission until the
                 // user has refreshed and can verify the result.
@@ -161,6 +167,8 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
                 return;
             }
 
+            // Confirmed failure (e.g. insufficient stock): the movement was
+            // NOT created, so the user may correct and resubmit.
             setError(`${backendMessage} Stock and history have been refreshed.`);
         } finally {
             submittingRef.current = false;
@@ -170,8 +178,9 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
 
     /**
      * Dedicated refresh: re-fetches only stock + history (never the POST).
-     * Clears the verification gate only after a successful refresh, so the
-     * user can first inspect the refreshed values.
+     * When the transaction was already confirmed, a successful refresh shows
+     * the success confirmation (Done). Otherwise it clears the verification
+     * gate so the user can record a new movement.
      */
     async function handleRefresh() {
         if (busy) {
@@ -180,7 +189,6 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
 
         setRefreshing(true);
         setError("");
-        setWarning("");
 
         try {
             const refreshResult = await refreshAll();
@@ -188,6 +196,7 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
             if (refreshResult?.success) {
                 setAwaitingVerification(false);
                 setError("");
+                setWarning("");
             } else {
                 setError("Stock and history could not be refreshed. Please try again before recording another movement.");
             }
@@ -200,6 +209,8 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
         }
     }
 
+    const showSuccessConfirmation = confirmedSubmitted && !refreshing && !warning;
+
     return (
         <div className="edit-modal-overlay">
             <div className="edit-modal">
@@ -209,80 +220,98 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
                 </div>
                 <div className="modal-content">
                     <div className="edit-product-form">
-                        <form onSubmit={handleSubmit} noValidate>
-                            <div className="edit-fields-grid">
-                                <div className="edit-field">
-                                    <label htmlFor="movement-type">Type</label>
-                                    <select
-                                        id="movement-type"
-                                        value={transactionType}
-                                        onChange={(e) => {
-                                            setTransactionType(e.target.value);
-                                            setError("");
-                                            setWarning("");
-                                        }}
-                                        disabled={busy || awaitingVerification}
-                                    >
-                                        <option value={TRANSACTION_TYPES.STOCK_IN}>Stock In</option>
-                                        <option value={TRANSACTION_TYPES.STOCK_OUT}>Stock Out</option>
-                                    </select>
-                                </div>
-
-                                <div className="edit-field">
-                                    <label htmlFor="movement-quantity">Quantity</label>
-                                    <input
-                                        id="movement-quantity"
-                                        type="number"
-                                        min="1"
-                                        max={MAX_TRANSACTION_VALUE}
-                                        step="1"
-                                        inputMode="numeric"
-                                        value={quantity}
-                                        onChange={(e) => {
-                                            setQuantity(e.target.value);
-                                            setError("");
-                                            setWarning("");
-                                        }}
-                                        placeholder="0"
-                                        disabled={busy || awaitingVerification}
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <p className="movement-current-stock">
-                                Current stock: <strong>{currentStock}</strong> units
-                                {projectedStock !== null && (
-                                    <> &rarr; Projected stock: <strong>{projectedStock}</strong> units</>
-                                )}
-                            </p>
-
-                            {awaitingVerification && (
-                                <p className="movement-warning" role="status">
-                                    Verify the refreshed stock and transaction history before recording another movement.
+                        {showSuccessConfirmation ? (
+                            <div className="movement-success" role="status">
+                                <p className="movement-success-title">Movement recorded successfully.</p>
+                                <p className="movement-current-stock">
+                                    Stock and transaction history have been refreshed.
                                 </p>
-                            )}
-
-                            {validationError && !error && !warning && <p className="movement-error">{validationError}</p>}
-                            {warning && <p className="movement-warning">{warning}</p>}
-                            {error && <p className="movement-error">{error}</p>}
-                            {refreshing && <p className="movement-current-stock">Refreshing stock and history&hellip;</p>}
-
-                            <div className="btn-container">
-                                <button type="submit" className="add-btn" disabled={!canSubmit}>
-                                    {saving ? "Saving..." : refreshing ? "Refreshing..." : "Record Movement"}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="cancel-btn"
-                                    onClick={handleRefresh}
-                                    disabled={busy}
-                                >
-                                    {refreshing ? "Refreshing..." : "Refresh Stock & History"}
-                                </button>
-                                <button type="button" className="cancel-btn" onClick={onClose} disabled={busy}>Cancel</button>
+                                <div className="btn-container">
+                                    <button type="button" className="add-btn" onClick={onClose}>Done</button>
+                                </div>
                             </div>
-                        </form>
+                        ) : (
+                            <form onSubmit={handleSubmit} noValidate>
+                                <div className="edit-fields-grid">
+                                    <div className="edit-field">
+                                        <label htmlFor="movement-type">Type</label>
+                                        <select
+                                            id="movement-type"
+                                            value={transactionType}
+                                            onChange={(e) => {
+                                                setTransactionType(e.target.value);
+                                                setError("");
+                                                setWarning("");
+                                            }}
+                                            disabled={busy || movementLocked}
+                                        >
+                                            <option value={TRANSACTION_TYPES.STOCK_IN}>Stock In</option>
+                                            <option value={TRANSACTION_TYPES.STOCK_OUT}>Stock Out</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="edit-field">
+                                        <label htmlFor="movement-quantity">Quantity</label>
+                                        <input
+                                            id="movement-quantity"
+                                            type="number"
+                                            min="1"
+                                            max={MAX_TRANSACTION_VALUE}
+                                            step="1"
+                                            inputMode="numeric"
+                                            value={quantity}
+                                            onChange={(e) => {
+                                                setQuantity(e.target.value);
+                                                setError("");
+                                                setWarning("");
+                                            }}
+                                            placeholder="0"
+                                            disabled={busy || movementLocked}
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                <p className="movement-current-stock">
+                                    Current stock: <strong>{currentStock}</strong> units
+                                    {projectedStock !== null && (
+                                        <> &rarr; Projected stock: <strong>{projectedStock}</strong> units</>
+                                    )}
+                                </p>
+
+                                {confirmedSubmitted && (
+                                    <p className="movement-success-title" role="status">
+                                        Movement recorded successfully. This movement will not be submitted again.
+                                    </p>
+                                )}
+
+                                {awaitingVerification && (
+                                    <p className="movement-warning" role="status">
+                                        Verify the refreshed stock and transaction history before recording another movement.
+                                    </p>
+                                )}
+
+                                {validationError && !error && !warning && <p className="movement-error">{validationError}</p>}
+                                {warning && <p className="movement-warning">{warning}</p>}
+                                {error && <p className="movement-error">{error}</p>}
+                                {refreshing && <p className="movement-current-stock">Refreshing stock and history&hellip;</p>}
+
+                                <div className="btn-container">
+                                    <button type="submit" className="add-btn" disabled={!canSubmit}>
+                                        {saving ? "Saving..." : refreshing ? "Refreshing..." : "Record Movement"}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="cancel-btn"
+                                        onClick={handleRefresh}
+                                        disabled={busy}
+                                    >
+                                        {refreshing ? "Refreshing..." : "Refresh Stock & History"}
+                                    </button>
+                                    <button type="button" className="cancel-btn" onClick={onClose} disabled={busy}>Cancel</button>
+                                </div>
+                            </form>
+                        )}
                     </div>
                 </div>
             </div>

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bouncy } from 'ldrs/react'
 import 'ldrs/react/Bouncy.css'
@@ -61,31 +61,50 @@ function Transactions() {
   const [productTransactionsLoading, setProductTransactionsLoading] = useState(false);
   const [productTransactionsError, setProductTransactionsError] = useState("");
 
+  // Request-ID guard: only the latest per-product fetch may update state, so
+  // a slow response for a previously selected product can never overwrite
+  // the history of the newly selected one.
+  const productRequestRef = useRef(0);
+
   const loadProductTransactions = useCallback(async (productId) => {
+    const requestId = ++productRequestRef.current;
+    const isLatest = () => productRequestRef.current === requestId;
+
     // Clear stale results/errors from the previously selected product
     // before fetching the new one.
     setProductTransactions(null);
     setProductTransactionsError("");
     setProductTransactionsLoading(true);
 
-    try {
-      const result = await getProductTransactions(productId);
+    let result;
 
-      if (result?.success) {
-        setProductTransactions(result.data);
-        setProductTransactionsError("");
-      } else {
-        setProductTransactions(null);
-        setProductTransactionsError(result?.message ?? "Failed to load product transactions.");
-      }
+    try {
+      result = await getProductTransactions(productId);
     } finally {
-      setProductTransactionsLoading(false);
+      // If a newer request has started, leave its loading state alone.
+      if (isLatest()) {
+        setProductTransactionsLoading(false);
+      }
+    }
+
+    if (!isLatest()) {
+      return;
+    }
+
+    if (result?.success) {
+      setProductTransactions(result.data);
+      setProductTransactionsError("");
+    } else {
+      setProductTransactions(null);
+      setProductTransactionsError(result?.message ?? "Failed to load product transactions.");
     }
   }, [getProductTransactions]);
 
   useEffect(() => {
     if (!productIdParam) {
-      // Leaving the product filter: drop any per-product results and state.
+      // Leaving the product filter invalidates any in-flight request and
+      // drops all per-product results/state.
+      productRequestRef.current += 1;
       setProductTransactions(null);
       setProductTransactionsError("");
       setProductTransactionsLoading(false);
@@ -93,9 +112,6 @@ function Transactions() {
     }
 
     loadProductTransactions(productIdParam);
-
-    // Stale results from a previously selected product are cleared by
-    // loadProductTransactions before the new fetch resolves.
   }, [productIdParam, loadProductTransactions]);
 
   useEffect(() => {
