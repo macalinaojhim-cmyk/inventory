@@ -28,6 +28,49 @@ function getPageNumbers(current, total, span = 1) {
   return pages;
 }
 
+/**
+ * Row/card action buttons shared by the desktop table and the mobile card
+ * list, so the history/movement/edit/delete behaviour has a single source.
+ */
+function ProductActions({ product, onMovement, onEdit, onDelete }) {
+  return (
+    <>
+      <Link
+        className="table-action-btn"
+        to={`/transactions?productId=${product.productId}&productName=${encodeURIComponent(product.productName)}`}
+        aria-label={`View transaction history for ${product.productName}`}
+        title="Transaction history"
+      >
+        <History size={15} />
+      </Link>
+      <button
+        type="button"
+        className="table-action-btn"
+        aria-label={`Record stock movement for ${product.productName}`}
+        onClick={() => onMovement(product)}
+      >
+        <ArrowRightLeft size={15} />
+      </button>
+      <button
+        type="button"
+        className="table-action-btn"
+        aria-label={`Edit ${product.productName}`}
+        onClick={() => onEdit(product)}
+      >
+        <Pencil size={15} />
+      </button>
+      <button
+        type="button"
+        className="table-action-btn"
+        aria-label={`Delete ${product.productName}`}
+        onClick={() => onDelete(product)}
+      >
+        <Trash size={15} />
+      </button>
+    </>
+  );
+}
+
 function Products() {
   const [showModal, setShowModal] = useState(false);
   const { productList, addProduct, loading, categories, getStatus, getStatusValue, deleteModal, openDeleteModal, getProductMetrics } = useContext(ProductContext);
@@ -112,7 +155,7 @@ function Products() {
       </div>
 
 
-      <div className="products-table">
+      <div className="products-table products-list">
         <div className="table-nav">
           <input
             type="text"
@@ -214,41 +257,15 @@ function Products() {
                             {getStatus(product)}
                           </td>
                           <td>
-                            <Link
-                              className="table-action-btn"
-                              to={`/transactions?productId=${product.productId}&productName=${encodeURIComponent(product.productName)}`}
-                              aria-label={`View transaction history for ${product.productName}`}
-                              title="Transaction history"
-                            >
-                              <History size={15} />
-                            </Link>
-                            <button
-                              type="button"
-                              className="table-action-btn"
-                              aria-label={`Record stock movement for ${product.productName}`}
-                              onClick={() => setMovementRow(product)}
-                            >
-                              <ArrowRightLeft size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              className="table-action-btn"
-                              aria-label={`Edit ${product.productName}`}
-                              onClick={() => setEditRow(product)}
-                            >
-                              <Pencil size={15} />
-                            </button>
-                            <button
-                              type="button"
-                              className="table-action-btn"
-                              aria-label={`Delete ${product.productName}`}
-                              onClick={() => {
-                                setDeleteId(product.productId);
+                            <ProductActions
+                              product={product}
+                              onMovement={setMovementRow}
+                              onEdit={setEditRow}
+                              onDelete={(item) => {
+                                setDeleteId(item.productId);
                                 openDeleteModal();
                               }}
-                            >
-                              <Trash size={15} />
-                            </button>
+                            />
                           </td>
                         </tr>
                     );
@@ -256,6 +273,83 @@ function Products() {
                 )}
               </tbody>
             </table>
+          )}
+        </div>
+
+        {/* Compact card list shown instead of the wide table on ≤768px. */}
+        <div className="product-card-list">
+          {loading ? (
+            <div className="loading">
+              <Bouncy
+                size="45"
+                speed="1.75"
+                color="black"
+              />
+            </div>
+          ) : paginatedProducts.length === 0 ? (
+            <p className="product-card-empty">No products found.</p>
+          ) : (
+            paginatedProducts.map((product) => {
+              const metrics = getProductMetrics(product);
+
+              return (
+                <article className="product-card" key={product.productId}>
+                  <div className="product-card-top">
+                    <span className="product-card-name">{product.productName}</span>
+                    <span className="category-badge">{product.category}</span>
+                  </div>
+
+                  <div>{getStatus(product)}</div>
+
+                  <dl className="product-card-stats">
+                    <div>
+                      <dt>Stock</dt>
+                      <dd>{product.currentStock}</dd>
+                    </div>
+                    <div>
+                      <dt>Daily Demand</dt>
+                      <dd>{Number(metrics.dailyDemand.toFixed(2))}</dd>
+                    </div>
+                    <div>
+                      <dt>Lead Time</dt>
+                      <dd>{product.leadTime} days</dd>
+                    </div>
+                    <div>
+                      <dt>Ordering Cost</dt>
+                      <dd>₱{Number(product.costPerOrder).toLocaleString()}</dd>
+                    </div>
+                    <div>
+                      <dt>Holding Cost</dt>
+                      <dd>₱{Number(product.holdingCost).toLocaleString()}</dd>
+                    </div>
+                    <div>
+                      <dt>EOQ</dt>
+                      <dd>{metrics.eoq}</dd>
+                    </div>
+                    <div>
+                      <dt>EOI</dt>
+                      <dd>{metrics.eoi}</dd>
+                    </div>
+                    <div>
+                      <dt>ROP</dt>
+                      <dd>{metrics.rop}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="product-card-actions">
+                    <ProductActions
+                      product={product}
+                      onMovement={setMovementRow}
+                      onEdit={setEditRow}
+                      onDelete={(item) => {
+                        setDeleteId(item.productId);
+                        openDeleteModal();
+                      }}
+                    />
+                  </div>
+                </article>
+              );
+            })
           )}
         </div>
 

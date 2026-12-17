@@ -176,6 +176,8 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .add-product-modal {
@@ -193,6 +195,9 @@ button {
   background: #ffffff;
   width: 500px;
   max-width: 100%;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
   padding: 28px;
   border-radius: 14px;
   border: 1px solid #e2e8f0;
@@ -446,7 +451,11 @@ option {
 
 .delete-modal-content {
   width: 300px;
-  height: 150px;
+  max-width: calc(100vw - 32px);
+  min-height: 150px;
+  height: auto;
+  padding: 20px 16px;
+  overflow-y: auto;
   background-color: #f8fafc;
   border-radius: 10px;
   border: 1px solid #e2e8f0;
@@ -497,4 +506,136 @@ option {
 
 .logout-logo {
   margin-left: 10px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Responsive shell: mobile navigation drawer, hamburger + overlay.   */
+/* The desktop sidebar is untouched above the 768px breakpoint.       */
+/* ------------------------------------------------------------------ */
+
+.nav-toggle {
+  display: none;
+}
+
+.nav-overlay {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .nav-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 1200;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    color: #0f172a;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+    cursor: pointer;
+  }
+
+  .nav-toggle:hover,
+  .nav-toggle:focus-visible {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  .nav-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: rgba(15, 23, 42, 0.45);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+  }
+
+  .nav-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+
+  .sidebar {
+    top: 0;
+    left: 0;
+    width: min(300px, 85vw);
+    height: 100dvh;
+    min-height: 100dvh;
+    padding-bottom: 20px;
+    z-index: 1100;
+    overflow-y: auto;
+    transform: translateX(-100%);
+    visibility: hidden;
+    box-shadow: 8px 0 24px rgba(15, 23, 42, 0.15);
+    transition: transform 0.25s ease, visibility 0.25s ease;
+  }
+
+  aside.is-open .sidebar {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  /* Keep the title clear of the fixed close (X) button at the top-left. */
+  .sidebar {
+    padding-top: 66px;
+  }
+
+  .sidebar h1 {
+    font-size: 18px;
+    margin-bottom: 24px;
+  }
+
+  .sidebar-content {
+    height: auto;
+  }
+
+  .logout-btn {
+    width: 100%;
+  }
+
+  main {
+    margin-left: 0;
+    padding: 74px 16px 24px;
+  }
+
+  .heading {
+    padding: 0;
+  }
+
+  .form-group input,
+  .form-group select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .modal {
+    padding: 20px;
+  }
+
+  .modal-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .nav-overlay {
+    transition: none;
+  }
 }

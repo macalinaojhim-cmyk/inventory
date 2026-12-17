@@ -65,38 +65,40 @@ export default function Dashbord() {
                             <ShoppingCart size={30} />
                             <h2>Recent Products</h2>
                         </div>
-                        <table className='dash-table'>
-                            <thead>
-                                <tr>
-                                    <th>Product Name</th>
-                                    <th>Category</th>
-                                    <th>Stock</th>
-                                    <th>EOQ</th>
-                                    <th>EOI</th>
-                                    <th>Reorder Point</th>
-                                    <th>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {
-                                    productList.slice(0, 5).map((product) => {
-                                        const metrics = getProductMetrics(product);
+                        <div className="dash-table-scroll">
+                            <table className='dash-table'>
+                                <thead>
+                                    <tr>
+                                        <th>Product Name</th>
+                                        <th>Category</th>
+                                        <th>Stock</th>
+                                        <th>EOQ</th>
+                                        <th>EOI</th>
+                                        <th>Reorder Point</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {
+                                        productList.slice(0, 5).map((product) => {
+                                            const metrics = getProductMetrics(product);
 
-                                        return (
-                                            <tr key={product.productId}>
-                                                <td>{product.productName}</td>
-                                                <td>{product.category}</td>
-                                                <td>{product.currentStock}</td>
-                                                <td>{metrics.eoq}</td>
-                                                <td>{metrics.eoi}-Days</td>
-                                                <td>{metrics.rop}</td>
-                                                <td>{getStatus(product)}</td>
-                                            </tr>
-                                        );
-                                    })
-                                }
-                            </tbody>
-                        </table>
+                                            return (
+                                                <tr key={product.productId}>
+                                                    <td>{product.productName}</td>
+                                                    <td>{product.category}</td>
+                                                    <td>{product.currentStock}</td>
+                                                    <td>{metrics.eoq}</td>
+                                                    <td>{metrics.eoi}-Days</td>
+                                                    <td>{metrics.rop}</td>
+                                                    <td>{getStatus(product)}</td>
+                                                </tr>
+                                            );
+                                        })
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                         <Link style={{ width: '170px' }} to="/products">
                             <div style={{ display: 'flex', gap: '10px' }}>
                                 <p>View All Producst</p>
