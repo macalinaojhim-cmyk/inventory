@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
     PieChart,
     Pie,
@@ -6,6 +7,10 @@ import {
     Legend,
     ResponsiveContainer
 } from "recharts";
+
+// Below this width the pie and the vertical legend would overlap, so the
+// pie shifts left and shrinks while the legend stays on the right.
+const NARROW_QUERY = "(max-width: 560px)";
 
 const COLORS = [
 "#6366F1", // Indigo
@@ -38,6 +43,19 @@ const COLORS = [
 
 export default function CategoryChart({ products }) {
 
+    const [narrow, setNarrow] = useState(() =>
+        typeof window !== "undefined" && window.matchMedia(NARROW_QUERY).matches
+    );
+
+    useEffect(() => {
+        const mediaQuery = window.matchMedia(NARROW_QUERY);
+        const handleChange = (event) => setNarrow(event.matches);
+
+        mediaQuery.addEventListener("change", handleChange);
+
+        return () => mediaQuery.removeEventListener("change", handleChange);
+    }, []);
+
     // Count products in each category
     const categoryCounts = products.reduce((acc, product) => {
         const category = product.category || "Uncategorized";
@@ -65,10 +83,10 @@ export default function CategoryChart({ products }) {
                         data={chartData}
                         dataKey="value"
                         nameKey="name"
-                        cx="50%"
+                        cx={narrow ? "38%" : "50%"}
                         cy="50%"
-                        innerRadius={65}
-                        outerRadius={100}
+                        innerRadius={narrow ? 36 : 65}
+                        outerRadius={narrow ? 56 : 100}
                         paddingAngle={3}
                     >
                         {chartData.map((entry, index) => (

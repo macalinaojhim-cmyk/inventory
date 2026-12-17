@@ -148,6 +148,12 @@
   background: #fee2e2;
 }
 
+/* Compact card list used instead of the wide table on small screens
+   (hidden on desktop, where the table is shown). */
+.product-card-list {
+  display: none;
+}
+
 /* Product table (ProductTable.jsx) */
 .product-table .product-table-cards {
   grid-template-columns: repeat(3, 1fr);
@@ -436,11 +442,22 @@
   color: #9ca3af;
 }
 
+/* Between the drawer breakpoint and ~900px the sidebar still eats content
+   width, so the 12-column table scrolls inside its container instead of
+   being squeezed into unreadable columns. */
+@media (max-width: 900px) {
+  .products-list .products-table-table table {
+    min-width: 900px;
+  }
+}
+
 /* Responsive layout */
 @media (max-width: 768px) {
   .table-nav {
     align-items: stretch;
     flex-direction: column;
+    padding: 14px;
+    gap: 12px;
   }
 
   .table-nav input {
@@ -450,21 +467,134 @@
 
   .table-filter {
     flex-wrap: wrap;
+    gap: 10px;
   }
 
   .table-filter select {
     flex: 1;
     min-width: 0;
+    /* Override the global `select { margin-left: 10px }` indent so the
+       stacked filters line up with the search field. */
+    margin-left: 0;
+  }
+
+  /* Comfortable touch targets; 16px text stops iOS from zooming on focus. */
+  .table-nav input,
+  .table-filter select {
+    height: 44px;
+    font-size: 16px;
   }
 
   .table-pagination {
     align-items: stretch;
     flex-direction: column;
+    padding: 14px;
   }
 
   .pagination-controls {
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .pagination-controls button {
+    min-width: 44px;
+    height: 44px;
+  }
+
+  .table-action-btn {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border: 1px solid #e5e7eb;
+  }
+
+  /* Products page: swap the 12-column table for the compact card list.
+     (`.products-list` scopes this to the Products page so the
+     Transactions table keeps using the table layout.) */
+  .products-list .products-table-table {
+    display: none;
+  }
+
+  .product-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+    background: #ffffff;
+  }
+
+  .product-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+
+  .product-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .product-card-name {
+    color: #111827;
+    font-size: 15px;
+    font-weight: 600;
+    word-break: break-word;
+  }
+
+  .product-card-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+
+  .product-card-stats > div {
+    min-width: 0;
+    padding: 8px;
+    text-align: center;
+    background: #f8fafc;
+    border-radius: 8px;
+  }
+
+  .product-card-stats dt {
+    font-size: 11px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  .product-card-stats dd {
+    margin: 4px 0 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #111827;
+    word-break: break-word;
+  }
+
+  .product-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #f1f5f9;
+  }
+
+  .product-card-empty {
+    margin: 0;
+    padding: 32px 16px;
+    text-align: center;
+    color: #9ca3af;
+    font-size: 13px;
   }
 
   .product-table .product-table-cards {
@@ -473,5 +603,37 @@
 
   .product-table .edit-fields-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Modals: touch-friendly inputs, wrapping action buttons. */
+  .edit-modal-overlay .edit-modal {
+    padding: 20px;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+  }
+
+  .edit-modal-overlay .edit-field input,
+  .edit-modal-overlay .edit-field select {
+    height: 44px;
+    font-size: 16px;
+    margin-left: 0;
+  }
+
+  .edit-modal-overlay .btn-container {
+    flex-wrap: wrap;
+  }
+
+  .edit-modal-overlay .btn-container button {
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .edit-modal-overlay .edit-fields-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .modal-actions button {
+    flex: 1 1 auto;
   }
 }

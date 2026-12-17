@@ -6,22 +6,28 @@
     display: flex;
     justify-content: center;
     align-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
     background-image: url("./assets/bg-login.png");
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
 }
 .login-container {
-    height: 100vh;
-    width: 100vh;
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     justify-content: center;
     align-items: center;
+    padding: 24px 16px;
+    box-sizing: border-box;
 }
 
 .login-content {
-    height: 400px;
-    width: 400px;
+    width: min(400px, 100%);
+    height: auto;
+    min-height: 400px;
     background-color: #ffffff;
     border: 1px solid #e2e8f0;
     box-shadow: 2px 2px 2px 2px rgba(0,0,0,0.25);
@@ -74,7 +80,48 @@ text-align: center;
 .login-btn {
     display: flex;
     justify-content: center;
-    margin-top: 20px;
-    margin-left: 120px;
-    margin-right: 120px;
+    /* 160px matches the previous 120px side margins on the 400px card,
+       but stays centred and usable on narrow screens. */
+    width: 160px;
+    margin: 20px auto 0;
+}
+
+@media (max-width: 480px) {
+    .login-container {
+        padding: 16px;
+    }
+
+    .login-content {
+        min-height: 0;
+        padding-bottom: 28px;
+    }
+
+    .header {
+        gap: 14px;
+        margin-top: 36px;
+        margin-bottom: 28px;
+    }
+
+    .login-form form {
+        gap: 16px;
+    }
+
+    .login-input {
+        margin-left: 24px;
+        margin-right: 24px;
+        /* 16px text prevents iOS Safari from zooming in on focus. */
+        font-size: 16px;
+    }
+
+    .input-icon {
+        left: 34px;
+    }
+
+    .input-icon-lock {
+        left: 34px;
+    }
+
+    .login-btn {
+        width: min(160px, calc(100% - 48px));
+    }
 }

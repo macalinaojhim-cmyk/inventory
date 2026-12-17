@@ -87,5 +87,22 @@
   .transactions-product-filter {
     align-items: stretch;
     flex-direction: column;
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .transactions-product-filter button {
+    align-self: flex-start;
+  }
+
+  /* Keep the 4-column history readable by scrolling inside the table
+     container instead of shrinking dates/product names to nothing. */
+  .products-table .products-table-table table {
+    min-width: 560px;
+  }
+
+  .products-table .products-table-table td,
+  .products-table .products-table-table th {
+    padding: 12px;
   }
 }

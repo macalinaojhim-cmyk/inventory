@@ -1,0 +1,1076 @@
+{
+  "mode": "after",
+  "base": "http://localhost:5173",
+  "checks": [
+    {
+      "kind": "overflow",
+      "name": "login@320",
+      "ok": true,
+      "detail": "scrollWidth=320/320"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@375",
+      "ok": true,
+      "detail": "scrollWidth=375/375"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@430",
+      "ok": true,
+      "detail": "scrollWidth=430/430"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@768",
+      "ok": true,
+      "detail": "scrollWidth=768/768"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@1024",
+      "ok": true,
+      "detail": "scrollWidth=1024/1024"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@1280",
+      "ok": true,
+      "detail": "scrollWidth=1280/1280"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@1920",
+      "ok": true,
+      "detail": "scrollWidth=1920/1920"
+    },
+    {
+      "kind": "overflow",
+      "name": "login@landscape-844x390",
+      "ok": true,
+      "detail": "scrollWidth=844/844"
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@320",
+      "ok": true,
+      "detail": "scrollWidth=320/320"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@320",
+      "ok": true,
+      "detail": "scrollWidth=320/320"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@320",
+      "ok": true,
+      "detail": "scrollWidth=320/320"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-visible@320",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "open@320",
+      "ok": true,
+      "detail": "{\"overlayOpen\":true,\"sidebarVisible\":true,\"bodyLocked\":true}"
+    },
+    {
+      "kind": "drawer",
+      "name": "escape-close@320",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "overlay-close@320",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "nav-closes@320",
+      "ok": true,
+      "detail": "{\"path\":\"/products\",\"overlayOpen\":false}"
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@375",
+      "ok": true,
+      "detail": "scrollWidth=375/375"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@375",
+      "ok": true,
+      "detail": "scrollWidth=375/375"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@375",
+      "ok": true,
+      "detail": "scrollWidth=375/375"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-visible@375",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "open@375",
+      "ok": true,
+      "detail": "{\"overlayOpen\":true,\"sidebarVisible\":true,\"bodyLocked\":true}"
+    },
+    {
+      "kind": "drawer",
+      "name": "escape-close@375",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "overlay-close@375",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "nav-closes@375",
+      "ok": true,
+      "detail": "{\"path\":\"/products\",\"overlayOpen\":false}"
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-visible@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "open@390",
+      "ok": true,
+      "detail": "{\"overlayOpen\":true,\"sidebarVisible\":true,\"bodyLocked\":true}"
+    },
+    {
+      "kind": "drawer",
+      "name": "escape-close@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "overlay-close@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "nav-closes@390",
+      "ok": true,
+      "detail": "{\"path\":\"/products\",\"overlayOpen\":false}"
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@430",
+      "ok": true,
+      "detail": "scrollWidth=430/430"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@430",
+      "ok": true,
+      "detail": "scrollWidth=430/430"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@430",
+      "ok": true,
+      "detail": "scrollWidth=430/430"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-visible@430",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "open@430",
+      "ok": true,
+      "detail": "{\"overlayOpen\":true,\"sidebarVisible\":true,\"bodyLocked\":true}"
+    },
+    {
+      "kind": "drawer",
+      "name": "escape-close@430",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "overlay-close@430",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "nav-closes@430",
+      "ok": true,
+      "detail": "{\"path\":\"/products\",\"overlayOpen\":false}"
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@768",
+      "ok": true,
+      "detail": "scrollWidth=768/768"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@768",
+      "ok": true,
+      "detail": "scrollWidth=768/768"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@768",
+      "ok": true,
+      "detail": "scrollWidth=768/768"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-visible@768",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "open@768",
+      "ok": true,
+      "detail": "{\"overlayOpen\":true,\"sidebarVisible\":true,\"bodyLocked\":true}"
+    },
+    {
+      "kind": "drawer",
+      "name": "escape-close@768",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "overlay-close@768",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "drawer",
+      "name": "nav-closes@768",
+      "ok": true,
+      "detail": "{\"path\":\"/products\",\"overlayOpen\":false}"
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@1024",
+      "ok": true,
+      "detail": "scrollWidth=1024/1024"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@1024",
+      "ok": true,
+      "detail": "scrollWidth=1024/1024"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@1024",
+      "ok": true,
+      "detail": "scrollWidth=1024/1024"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-hidden-desktop@1024",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@1280",
+      "ok": true,
+      "detail": "scrollWidth=1280/1280"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@1280",
+      "ok": true,
+      "detail": "scrollWidth=1280/1280"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@1280",
+      "ok": true,
+      "detail": "scrollWidth=1280/1280"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-hidden-desktop@1280",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-hidden-desktop@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@1920",
+      "ok": true,
+      "detail": "scrollWidth=1920/1920"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@1920",
+      "ok": true,
+      "detail": "scrollWidth=1920/1920"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@1920",
+      "ok": true,
+      "detail": "scrollWidth=1920/1920"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-hidden-desktop@1920",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "dashboard@landscape-844x390",
+      "ok": true,
+      "detail": "scrollWidth=844/844"
+    },
+    {
+      "kind": "overflow",
+      "name": "products@landscape-844x390",
+      "ok": true,
+      "detail": "scrollWidth=844/844"
+    },
+    {
+      "kind": "overflow",
+      "name": "transactions@landscape-844x390",
+      "ok": true,
+      "detail": "scrollWidth=844/844"
+    },
+    {
+      "kind": "drawer",
+      "name": "toggle-hidden-desktop@landscape-844x390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "auth",
+      "name": "session-persist@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "products",
+      "name": "search@390",
+      "ok": true,
+      "detail": "hits=1"
+    },
+    {
+      "kind": "products",
+      "name": "category-filter@390",
+      "ok": true,
+      "detail": "hits=5"
+    },
+    {
+      "kind": "products",
+      "name": "pagination@390",
+      "ok": true,
+      "detail": "Showing 11-20 of 26 products"
+    },
+    {
+      "kind": "overflow",
+      "name": "add-modal@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "products",
+      "name": "add-product@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "products",
+      "name": "added-visible@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "edit-modal@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "products",
+      "name": "edit-modal@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "delete-modal@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "products",
+      "name": "delete-cancel@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "products",
+      "name": "delete-confirm@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "movement-modal@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "transactions",
+      "name": "stock-in@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "transactions",
+      "name": "type-filter@390",
+      "ok": true,
+      "detail": "rows=10 stockOut=0"
+    },
+    {
+      "kind": "transactions",
+      "name": "product-history@390",
+      "ok": true,
+      "detail": "Showing transactions for Wireless Mouse"
+    },
+    {
+      "kind": "overflow",
+      "name": "product-history@390",
+      "ok": true,
+      "detail": "scrollWidth=390/390"
+    },
+    {
+      "kind": "transactions",
+      "name": "history-clear@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "auth",
+      "name": "logout@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "auth",
+      "name": "relogin@390",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "auth",
+      "name": "session-persist@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "products",
+      "name": "search@1440",
+      "ok": true,
+      "detail": "hits=1"
+    },
+    {
+      "kind": "products",
+      "name": "category-filter@1440",
+      "ok": true,
+      "detail": "hits=5"
+    },
+    {
+      "kind": "products",
+      "name": "pagination@1440",
+      "ok": true,
+      "detail": "Showing 11-20 of 26 products"
+    },
+    {
+      "kind": "overflow",
+      "name": "add-modal@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "products",
+      "name": "add-product@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "products",
+      "name": "added-visible@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "edit-modal@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "products",
+      "name": "edit-modal@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "delete-modal@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "products",
+      "name": "delete-cancel@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "products",
+      "name": "delete-confirm@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "overflow",
+      "name": "movement-modal@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "transactions",
+      "name": "stock-in@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "transactions",
+      "name": "type-filter@1440",
+      "ok": true,
+      "detail": "rows=10 stockOut=0"
+    },
+    {
+      "kind": "transactions",
+      "name": "product-history@1440",
+      "ok": true,
+      "detail": "Showing transactions for Wireless Mouse"
+    },
+    {
+      "kind": "overflow",
+      "name": "product-history@1440",
+      "ok": true,
+      "detail": "scrollWidth=1440/1440"
+    },
+    {
+      "kind": "transactions",
+      "name": "history-clear@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "auth",
+      "name": "logout@1440",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "kind": "auth",
+      "name": "relogin@1440",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "overflow": [
+    {
+      "label": "login@320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@375",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@768",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@1024",
+      "innerWidth": 1024,
+      "scrollWidth": 1024,
+      "bodyScrollWidth": 1024,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@1280",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@1920",
+      "innerWidth": 1920,
+      "scrollWidth": 1920,
+      "bodyScrollWidth": 1920,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "login@landscape-844x390",
+      "innerWidth": 844,
+      "scrollWidth": 844,
+      "bodyScrollWidth": 844,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@320",
+      "innerWidth": 320,
+      "scrollWidth": 320,
+      "bodyScrollWidth": 320,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@375",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@375",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@375",
+      "innerWidth": 375,
+      "scrollWidth": 375,
+      "bodyScrollWidth": 375,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@430",
+      "innerWidth": 430,
+      "scrollWidth": 430,
+      "bodyScrollWidth": 430,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@768",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@768",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@768",
+      "innerWidth": 768,
+      "scrollWidth": 768,
+      "bodyScrollWidth": 768,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@1024",
+      "innerWidth": 1024,
+      "scrollWidth": 1024,
+      "bodyScrollWidth": 1024,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@1024",
+      "innerWidth": 1024,
+      "scrollWidth": 1024,
+      "bodyScrollWidth": 1024,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@1024",
+      "innerWidth": 1024,
+      "scrollWidth": 1024,
+      "bodyScrollWidth": 1024,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@1280",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@1280",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@1280",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@1920",
+      "innerWidth": 1920,
+      "scrollWidth": 1920,
+      "bodyScrollWidth": 1920,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@1920",
+      "innerWidth": 1920,
+      "scrollWidth": 1920,
+      "bodyScrollWidth": 1920,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@1920",
+      "innerWidth": 1920,
+      "scrollWidth": 1920,
+      "bodyScrollWidth": 1920,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "dashboard@landscape-844x390",
+      "innerWidth": 844,
+      "scrollWidth": 844,
+      "bodyScrollWidth": 844,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "products@landscape-844x390",
+      "innerWidth": 844,
+      "scrollWidth": 844,
+      "bodyScrollWidth": 844,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "transactions@landscape-844x390",
+      "innerWidth": 844,
+      "scrollWidth": 844,
+      "bodyScrollWidth": 844,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "add-modal@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "edit-modal@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "delete-modal@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "movement-modal@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "product-history@390",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "add-modal@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "edit-modal@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "delete-modal@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "movement-modal@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    },
+    {
+      "label": "product-history@1440",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440,
+      "pageOverflow": false,
+      "offenders": []
+    }
+  ],
+  "consoleErrors": [],
+  "dialogs": [],
+  "summary": {
+    "total": 110,
+    "passed": 110,
+    "failed": 0,
+    "consoleErrors": 0
+  }
+}
