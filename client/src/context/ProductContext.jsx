@@ -30,6 +30,11 @@ function toProductList(data) {
  * Nothing else (no id, no derived values, no legacy PHP field names).
  *
  * PUT is treated as a full replace, so callers must pass the complete product.
+ *
+ * `currentStock` is deliberately NOT sent: new products always start with
+ * zero stock, the backend ignores `currentStock` in PUT /products/:id, and
+ * stock may only change through POST /transactions (see TransactionContext).
+ * Product CRUD must never overwrite stock.
  */
 function toProductPayload(product) {
   return {
@@ -39,7 +44,6 @@ function toProductPayload(product) {
     costPerOrder: Number(product.costPerOrder) || 0,
     holdingCost: Number(product.holdingCost) || 0,
     leadTime: Number(product.leadTime) || 0,
-    currentStock: Number(product.currentStock) || 0,
   };
 }
 
@@ -51,6 +55,19 @@ export function ProductProvider({ children }) {
   const [productList, setProductList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Opening or closing the confirmation modal clears any previous error so
+  // a message from one product is never shown for another product.
+  const openDeleteModal = useCallback(() => {
+    setDeleteError("");
+    setDeleteModal(true);
+  }, []);
+
+  const closeDeleteModal = useCallback(() => {
+    setDeleteModal(false);
+    setDeleteError("");
+  }, []);
 
   const [categories, setCategories] = useState([]);
 
@@ -127,34 +144,27 @@ export function ProductProvider({ children }) {
   }
 
   /**
-   * Stock movement used by StockMovementModal and the Low Stock "Reorder"
-   * button. The API contract only exposes PUT /products/:id, so a movement is
-   * applied by writing the recalculated currentStock back onto the product.
-   * No transaction/history record is created.
+   * Patch a single product's stock from an authoritative backend value
+   * (e.g. `product.currentStock` in the POST /transactions response).
+   * Used by TransactionContext after a successful movement; the product
+   * list is then re-fetched from the server, which remains the source
+   * of truth. This never writes stock through the product endpoints.
    */
-  async function adjustStock(product, quantity, type = "STOCK IN") {
-    const amount = Number(quantity);
-    const currentStock = Number(product?.currentStock) || 0;
+  const updateProductStock = useCallback((productId, currentStock) => {
+    const stock = Number(currentStock);
 
-    if (!Number.isFinite(amount) || amount <= 0) {
-      return { success: false, message: "Enter a quantity greater than zero." };
+    if (!Number.isFinite(stock)) {
+      return;
     }
 
-    const nextStock =
-      type === "STOCK OUT" ? currentStock - amount : currentStock + amount;
-
-    if (nextStock < 0) {
-      return {
-        success: false,
-        message: "Stock cannot go below zero."
-      };
-    }
-
-    return editProduct(product.productId, {
-      ...product,
-      currentStock: nextStock
-    });
-  }
+    setProductList((currentProducts) =>
+      currentProducts.map((product) =>
+        sameId(product.productId, productId)
+          ? { ...product, currentStock: stock }
+          : product
+      )
+    );
+  }, []);
 
   async function deleteProduct(id) {
     if (id === undefined || id === null || id === "") {
@@ -162,6 +172,8 @@ export function ProductProvider({ children }) {
 
       return { success: false, message: "Missing product id." };
     }
+
+    setDeleteError("");
 
     try {
       await apiRequest(`/products/${id}`, {
@@ -173,10 +185,16 @@ export function ProductProvider({ children }) {
       );
 
       setDeleteModal(false);
+      setDeleteError("");
 
       return { success: true };
     } catch (error) {
+      // e.g. HTTP 409 "Cannot delete a product with existing transactions".
+      // The product stays in the list and the delete modal stays open so
+      // the caller (Delete component) can display the backend message.
       console.error("Error deleting product:", error);
+
+      setDeleteError(error.message);
 
       return { success: false, message: error.message };
     }
@@ -262,12 +280,17 @@ export function ProductProvider({ children }) {
       deleteProduct,
       categories,
 
-      adjustStock,
+      // Re-fetch products from the backend. TransactionContext uses this
+      // (as `refreshProducts`) after a successful transaction so dashboard
+      // totals and stock levels always reflect the server.
+      getItems,
+      refreshProducts: getItems,
+      updateProductStock,
 
       getLowStock, getStatus, getStatusValue,
       getProductMetrics,
 
-      deleteModal, setDeleteModal,
+      deleteModal, setDeleteModal, openDeleteModal, closeDeleteModal, deleteError,
       getTotalStocks,
       loading
     }}>

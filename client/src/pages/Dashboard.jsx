@@ -4,6 +4,7 @@ import { Box, Warehouse, TriangleAlert, MoveRight, ShoppingCart, ChartPie } from
 import 'ldrs/react/Bouncy.css'
 
 import LowStockAlert from "../components/LowStockAlert.jsx"
+import RecentTransaction from "../components/RecentTransaction.jsx"
 
 import { ProductContext } from "../context/ProductContext";
 import { useContext } from "react";
@@ -107,6 +108,7 @@ export default function Dashbord() {
              
                 <div className='right-container'>
                     <LowStockAlert />
+                    <RecentTransaction />
                 </div>
             </div>
 

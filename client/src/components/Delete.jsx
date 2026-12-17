@@ -1,26 +1,45 @@
-import { useContext } from "react"
+import { useContext, useState } from "react"
 import { ProductContext } from "../context/ProductContext"
 
 
 export default function Delete({id}){
-    const {setDeleteModal, deleteProduct} = useContext(ProductContext);
+    const { closeDeleteModal, deleteProduct, deleteError } = useContext(ProductContext);
+    const [error, setError] = useState("");
+    const [deleting, setDeleting] = useState(false);
 
     async function handleDelete() {
-        const result = await deleteProduct(id);
+        if (deleting) {
+            return;
+        }
 
-        if (!result?.success) {
-            alert(result?.message ?? "Failed to delete product");
+        setDeleting(true);
+        setError("");
+
+        try {
+            const result = await deleteProduct(id);
+
+            if (!result?.success) {
+                // e.g. HTTP 409 "Cannot delete a product with existing
+                // transactions". Keep the modal open and keep the product
+                // in the list — only show the backend message.
+                setError(result?.message ?? deleteError ?? "Failed to delete product");
+            }
+        } finally {
+            setDeleting(false);
         }
     }
+
+    const displayedError = error || deleteError;
 
     return(
         <div>
             <div className="delete-modal">
                 <div className="delete-modal-content">
                     <h3>Delete?</h3>
+                    {displayedError && <p className="movement-error" role="alert">{displayedError}</p>}
                     <div>
-                        <button onClick={handleDelete} >Yes</button>
-                        <button onClick={() => setDeleteModal(false)}>No</button>
+                        <button onClick={handleDelete} disabled={deleting}>{deleting ? "Deleting..." : "Yes"}</button>
+                        <button onClick={closeDeleteModal} disabled={deleting}>No</button>
                     </div>
                 </div>
             </div>
