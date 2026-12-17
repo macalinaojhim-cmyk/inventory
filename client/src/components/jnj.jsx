@@ -7,7 +7,7 @@ import EditProductModal from "./EditProductModal";
 
 
 export default function ProductTable() {
-    const { productList, loading, deleteModal, setDeleteModal, categories, getStatus, getStatusValue, getTotalStocks, getLowStock } = useContext(ProductContext);
+    const { productList, loading, deleteModal, openDeleteModal, categories, getStatus, getStatusValue, getTotalStocks, getLowStock } = useContext(ProductContext);
     const [selected, setSelected] = useState("");
     const [selectedStat, setSelectedStat] = useState("");
     const [editModal, setEditModal] = useState(null);
@@ -19,7 +19,7 @@ export default function ProductTable() {
 
     function handleClick(id) {
         setDeleteId(id);
-        setDeleteModal(true);
+        openDeleteModal();
 
     }
 
