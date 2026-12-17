@@ -1,97 +1,102 @@
+
 import { createContext, useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
 
 export const UserContext = createContext();
 
 export function UserProvider({ children }) {
-
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState("");
 
+  // Login
   async function login(form) {
-
     const formData = new FormData(form);
 
+    const credentials = {
+      email: formData.get("email"),
+      password: formData.get("password"),
+    };
+
     try {
+      const data = await apiRequest("/auth/login", {
+        method: "POST",
+        body: JSON.stringify(credentials),
+      });
 
-      const response = await fetch(
-        "http://localhost/inventory/server/login.php",
-        {
-          method: "POST",
-          body: formData,
-          credentials: "include"
-        }
-      );
+      setUser(data?.user?.username ?? "");
+      setIsLoggedIn(true);
 
-      const data = await response.json();
-
-      if (data.success) {
-        setUser(data.user?.username ?? "");
-        setIsLoggedIn(true);
-      } else {
-        setIsLoggedIn(false);
-        alert(data.message);
-      }
-
+      return { success: true };
     } catch (error) {
       console.error("Login failed:", error);
+
+      return {
+        success: false,
+        message: error.message,
+      };
     }
   }
 
-  async function logout() {
-    await fetch(
-      "http://localhost/inventory/server/logout.php",
-      {
-        credentials: "include"
-      }
-    );
-
-    setUser("");
-    setIsLoggedIn(false);
-  }
-
+  // Restore session when the application starts
   useEffect(() => {
-    checkSession();
+    let cancelled = false;
+
+    async function restoreSession() {
+      try {
+        const data = await apiRequest("/auth/me");
+
+        if (cancelled) return;
+
+        setUser(data?.user?.username ?? "");
+        setIsLoggedIn(Boolean(data?.user));
+      } catch (error) {
+        if (cancelled) return;
+
+        setUser("");
+        setIsLoggedIn(false);
+
+        // 401 means there is no valid login session.
+        if (error.message !== "Not authorized. Please log in." &&
+            error.message !== "Invalid or expired token.") {
+          console.error("Session restore failed:", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      }
+    }
+
+    restoreSession();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  async function checkSession() {
+  // Logout
+  async function logout() {
     try {
-      const response = await fetch(
-        "http://localhost/inventory/server/checkSession.php",
-        {
-          credentials: "include",
-        }
-      );
-
-      const data = await response.json();
-
-      console.log("Logged in:", data.loggedIn);
-      console.log("Username from PHP:", data.user?.username);
-
-      setIsLoggedIn(data.loggedIn);
-      setUser(data.loggedIn ? data.user?.username ?? "" : "");
-
-      console.log("Session response:", data);
-
-      setIsLoggedIn(data.loggedIn);
-      setUser(data.loggedIn ? data.user?.username ?? "" : "");
+      await apiRequest("/auth/logout", {
+        method: "POST",
+      });
     } catch (error) {
-      console.error("Session check failed:", error);
-      setIsLoggedIn(false);
-      setUser("");
+      console.error("Logout failed:", error);
     } finally {
-      setLoading(false);
+      setUser("");
+      setIsLoggedIn(false);
     }
   }
-  console.log("UserContext username:", user);
 
   return (
     <UserContext.Provider
       value={{
         isLoggedIn,
-        login, logout,
         loading,
-        user
+        user,
+        login,
+        logout,
       }}
     >
       {children}

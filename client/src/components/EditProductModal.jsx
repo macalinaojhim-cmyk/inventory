@@ -4,31 +4,38 @@ import { ProductContext } from "../context/ProductContext";
 export default function EditProductModal({ product, onClose }) {
     const { categories, editProduct } = useContext(ProductContext);
     const [saving, setSaving] = useState(false);
+    const [error, setError] = useState("");
+
+    const categoryOptions = [
+        ...new Set(["Others", ...categories, product?.category].filter(Boolean))
+    ];
 
     async function handleSubmit(e) {
         e.preventDefault();
 
         const formData = new FormData(e.target);
 
+        // Stock is never edited here: the backend ignores currentStock in
+        // PUT /products/:id and stock only changes via POST /transactions.
         const updatedProduct = {
-            name: formData.get("name"),
+            productName: formData.get("productName"),
             category: formData.get("category"),
-            stock: Number(formData.get("stock")),
-            daily_demand: Number(formData.get("daily_demand")),
-            lead_time: Number(formData.get("lead_time")),
-            ordering_cost: Number(formData.get("ordering_cost")),
-            holding_cost: Number(formData.get("holding_cost"))
+            annualDemand: Number(formData.get("annualDemand")),
+            leadTime: Number(formData.get("leadTime")),
+            costPerOrder: Number(formData.get("costPerOrder")),
+            holdingCost: Number(formData.get("holdingCost"))
         };
 
         setSaving(true);
+        setError("");
 
         try {
-            const result = await editProduct(product.id, updatedProduct);
+            const result = await editProduct(product.productId, updatedProduct);
 
             if (result?.success) {
                 onClose();
             } else {
-                alert(result?.message ?? "Failed to update product");
+                setError(result?.message ?? "Failed to update product");
             }
         } finally {
             setSaving(false);
@@ -40,21 +47,21 @@ export default function EditProductModal({ product, onClose }) {
             <div className="edit-modal">
                 <div className="no-edit">
                     <h2>Edit Product</h2>
-                    <h3>{product.name}</h3>
+                    <h3>{product.productName}</h3>
                 </div>
                 <div className="modal-content">
                     <div className="edit-product-form">
                         <form onSubmit={handleSubmit}>
                             <div className="edit-fields-grid">
                                 <div className="edit-field">
-                                    <label htmlFor="edit-name">Name</label>
-                                    <input id="edit-name" type="text" name="name" defaultValue={product.name} required />
+                                    <label htmlFor="edit-productName">Name</label>
+                                    <input id="edit-productName" type="text" name="productName" defaultValue={product.productName} required disabled={saving} />
                                 </div>
 
                                 <div className="edit-field">
                                     <label htmlFor="edit-category">Category</label>
-                                    <select id="edit-category" className="edit-select" name="category" defaultValue={product.category} required>
-                                        {categories.map((categ) => (
+                                    <select id="edit-category" className="edit-select" name="category" defaultValue={product.category} required disabled={saving}>
+                                        {categoryOptions.map((categ) => (
                                             <option key={categ} value={categ}>
                                                 {categ}
                                             </option>
@@ -63,36 +70,39 @@ export default function EditProductModal({ product, onClose }) {
                                 </div>
 
                                 <div className="edit-field">
-                                    <label htmlFor="edit-stock">Stock</label>
-                                    <input id="edit-stock" type="number" name="stock" defaultValue={product.stock} min="0" required />
+                                    <label htmlFor="edit-currentStock">Current Stock (read-only)</label>
+                                    <input id="edit-currentStock" type="number" value={product.currentStock ?? 0} disabled readOnly />
+                                    <p className="movement-current-stock">Stock is managed through stock movements and cannot be edited here.</p>
                                 </div>
 
                                 <div className="edit-field">
-                                    <label htmlFor="edit-daily-demand">Daily Demand</label>
-                                    <input id="edit-daily-demand" type="number" name="daily_demand" defaultValue={product.daily_demand} min="0" required />
+                                    <label htmlFor="edit-annualDemand">Annual Demand</label>
+                                    <input id="edit-annualDemand" type="number" name="annualDemand" defaultValue={product.annualDemand} min="0" required disabled={saving} />
                                 </div>
 
                                 <div className="edit-field">
-                                    <label htmlFor="edit-lead-time">Lead Time (days)</label>
-                                    <input id="edit-lead-time" type="number" name="lead_time" defaultValue={product.lead_time} min="0" required />
+                                    <label htmlFor="edit-leadTime">Lead Time (days)</label>
+                                    <input id="edit-leadTime" type="number" name="leadTime" defaultValue={product.leadTime} min="0" required disabled={saving} />
                                 </div>
 
                                 <div className="edit-field">
-                                    <label htmlFor="edit-ordering-cost">Ordering Cost</label>
-                                    <input id="edit-ordering-cost" type="number" name="ordering_cost" defaultValue={product.ordering_cost} min="0" required />
+                                    <label htmlFor="edit-costPerOrder">Cost per Order</label>
+                                    <input id="edit-costPerOrder" type="number" name="costPerOrder" defaultValue={product.costPerOrder} min="0" required disabled={saving} />
                                 </div>
 
                                 <div className="edit-field">
-                                    <label htmlFor="edit-holding-cost">Holding Cost</label>
-                                    <input id="edit-holding-cost" type="number" name="holding_cost" defaultValue={product.holding_cost} min="0" required />
+                                    <label htmlFor="edit-holdingCost">Holding Cost</label>
+                                    <input id="edit-holdingCost" type="number" name="holdingCost" defaultValue={product.holdingCost} min="0" required disabled={saving} />
                                 </div>
                             </div>
+
+                            {error && <p className="movement-error">{error}</p>}
 
                             <div className="btn-container">
                                 <button type="submit" className="add-btn" disabled={saving}>
                                     {saving ? "Saving..." : "Save Changes"}
                                 </button>
-                                <button type="button" className="cancel-btn" onClick={onClose}>Cancel</button>
+                                <button type="button" className="cancel-btn" onClick={onClose} disabled={saving}>Cancel</button>
                             </div>
                         </form>
                     </div>

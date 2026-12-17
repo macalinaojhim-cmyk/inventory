@@ -1,149 +1,223 @@
-import { createContext, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useState } from "react";
+import { apiRequest } from "../services/api";
+import { getProductMetrics, calculateROP } from "../utils/productMetrics";
 
 export const ProductContext = createContext();
+
+/**
+ * GET /products is expected to return the product list. Depending on the
+ * Express handler it may come back as a bare array or wrapped in an object,
+ * so both shapes are accepted here instead of assuming one.
+ */
+function toProductList(data) {
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  if (Array.isArray(data?.products)) {
+    return data.products;
+  }
+
+  if (Array.isArray(data?.data)) {
+    return data.data;
+  }
+
+  return [];
+}
+
+/**
+ * Only the fields that exist on the Prisma Product model are sent to the API.
+ * Nothing else (no id, no derived values, no legacy PHP field names).
+ *
+ * PUT is treated as a full replace, so callers must pass the complete product.
+ *
+ * `currentStock` is deliberately NOT sent: new products always start with
+ * zero stock, the backend ignores `currentStock` in PUT /products/:id, and
+ * stock may only change through POST /transactions (see TransactionContext).
+ * Product CRUD must never overwrite stock.
+ */
+function toProductPayload(product) {
+  return {
+    productName: product.productName,
+    category: product.category,
+    annualDemand: Number(product.annualDemand) || 0,
+    costPerOrder: Number(product.costPerOrder) || 0,
+    holdingCost: Number(product.holdingCost) || 0,
+    leadTime: Number(product.leadTime) || 0,
+  };
+}
+
+function sameId(a, b) {
+  return String(a) === String(b);
+}
 
 export function ProductProvider({ children }) {
   const [productList, setProductList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModal, setDeleteModal] = useState(false);
-  const [transactions, setTransactions] = useState([]);
+  const [deleteError, setDeleteError] = useState("");
+
+  // Opening or closing the confirmation modal clears any previous error so
+  // a message from one product is never shown for another product.
+  const openDeleteModal = useCallback(() => {
+    setDeleteError("");
+    setDeleteModal(true);
+  }, []);
+
+  const closeDeleteModal = useCallback(() => {
+    setDeleteModal(false);
+    setDeleteError("");
+  }, []);
 
   const [categories, setCategories] = useState([]);
 
-  const getItems = async () => {
+  const getItems = useCallback(async () => {
     try {
-      const response = await fetch(
-        "http://localhost/inventory/server/getProducts.php"
-      );
+      const data = await apiRequest("/products");
 
-      const data = await response.json();
+      setProductList(toProductList(data));
 
-      console.log("API data:", data);
-
-      setProductList(data);
-
+      return { success: true };
     } catch (error) {
-      console.error(error);
+      console.error("Error fetching products:", error);
+
+      return { success: false, message: error.message };
     } finally {
       setLoading(false);
     }
-  };
-  useEffect(() => {
-    getItems();
-    getTransactions();
   }, []);
 
   useEffect(() => {
+    getItems();
+  }, [getItems]);
+
+  useEffect(() => {
     const uniqueCategories = [
-      ...new Set(productList.map((product) => product.category))
+      ...new Set(
+        productList
+          .map((product) => product.category)
+          .filter((category) => Boolean(category))
+      )
     ];
 
     setCategories(uniqueCategories);
   }, [productList]);
 
-  async function editProduct(id, updatedProduct) {
+  async function addProduct(product) {
     try {
-      const formData = new FormData();
+      const data = await apiRequest("/products", {
+        method: "POST",
+        body: JSON.stringify(toProductPayload(product)),
+      });
 
-      formData.append("id", id);
-      formData.append("name", updatedProduct.name);
-      formData.append("category", updatedProduct.category);
-      formData.append("stock", updatedProduct.stock);
-      formData.append("daily_demand", updatedProduct.daily_demand);
-      formData.append("lead_time", updatedProduct.lead_time);
-      formData.append("ordering_cost", updatedProduct.ordering_cost);
-      formData.append("holding_cost", updatedProduct.holding_cost);
+      await getItems();
 
-      const response = await fetch(
-        "http://localhost/inventory/server/editProduct.php",
-        {
-          method: "POST",
-          body: formData
-        }
-      );
-
-      const data = await response.json();
-
-      console.log(data);
-
-      if (data.success) {
-        await getItems();
-      }
-
-      return data;
-
+      return { success: true, data };
     } catch (error) {
-      console.error("Error editing product:", error);
+      console.error("Error adding product:", error);
+
+      return {
+        success: false,
+        message: error.message
+      };
     }
   }
 
-  async function addProduct(product) {
-    const formData = new FormData();
+  async function editProduct(id, updatedProduct) {
+    try {
+      const data = await apiRequest(`/products/${id}`, {
+        method: "PUT",
+        body: JSON.stringify(toProductPayload(updatedProduct)),
+      });
 
-    formData.append("name", product.name);
-    formData.append("category", product.category);
-    formData.append("stock", product.stock);
-    formData.append("daily_demand", product.daily_demand);
-    formData.append("lead_time", product.lead_time);
-    formData.append("ordering_cost", product.ordering_cost);
-    formData.append("holding_cost", product.holding_cost);
+      await getItems();
 
-    const response = await fetch("http://localhost/inventory/server/addProduct.php", {
-      method: "POST",
-      body: formData
-    });
+      return { success: true, data };
+    } catch (error) {
+      console.error("Error editing product:", error);
 
-    const data = await response.json();
+      return {
+        success: false,
+        message: error.message
+      };
+    }
+  }
 
-    console.log(data);
-    await getItems();
-  };
+  /**
+   * Patch a single product's stock from an authoritative backend value
+   * (e.g. `product.currentStock` in the POST /transactions response).
+   * Used by TransactionContext after a successful movement; the product
+   * list is then re-fetched from the server, which remains the source
+   * of truth. This never writes stock through the product endpoints.
+   */
+  const updateProductStock = useCallback((productId, currentStock) => {
+    const stock = Number(currentStock);
 
+    if (!Number.isFinite(stock)) {
+      return;
+    }
+
+    setProductList((currentProducts) =>
+      currentProducts.map((product) =>
+        sameId(product.productId, productId)
+          ? { ...product, currentStock: stock }
+          : product
+      )
+    );
+  }, []);
 
   async function deleteProduct(id) {
+    if (id === undefined || id === null || id === "") {
+      console.error("deleteProduct called without a productId");
+
+      return { success: false, message: "Missing product id." };
+    }
+
+    setDeleteError("");
+
     try {
-      const response = await fetch(
-        "http://localhost/inventory/server/deleteProduct.php",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: `id=${id}`,
-        }
-      );
-
-      const data = await response.json();
-
-      console.log(data);
+      await apiRequest(`/products/${id}`, {
+        method: "DELETE"
+      });
 
       setProductList((currentProducts) =>
-        currentProducts.filter((product) => product.id !== id)
+        currentProducts.filter((product) => !sameId(product.productId, id))
       );
 
       setDeleteModal(false);
+      setDeleteError("");
 
+      return { success: true };
     } catch (error) {
-      console.error(error);
+      // e.g. HTTP 409 "Cannot delete a product with existing transactions".
+      // The product stays in the list and the delete modal stays open so
+      // the caller (Delete component) can display the backend message.
+      console.error("Error deleting product:", error);
+
+      setDeleteError(error.message);
+
+      return { success: false, message: error.message };
     }
   }
 
   function getTotalStocks(products) {
     return products.reduce((total, product) => {
-      return total + Number(product.stock);
+      return total + (Number(product.currentStock) || 0);
     }, 0);
   }
 
-  function getLowStock() {
-    return productList.filter(
-      (product) => Number(product.stock) <= product.rop
-    );
+  /** Products at or below their reorder point (ROP is derived, not stored). */
+  function getLowStock(products = productList) {
+    return products.filter((product) => {
+      const stock = Number(product.currentStock) || 0;
+
+      return stock <= calculateROP(product);
+    });
   }
 
-
   function getStatus(product) {
-    const stock = Number(product.stock);
-    const reorderPoint = Number(product.rop);
+    const stock = Number(product.currentStock) || 0;
+    const reorderPoint = calculateROP(product);
 
     if (stock <= 0) {
       return (
@@ -187,62 +261,16 @@ export function ProductProvider({ children }) {
     }
   }
 
-  function getStatusValue(product){
-    const stock = Number(product.stock);
-    const reorderPoint = Number(product.rop);
+  function getStatusValue(product) {
+    const stock = Number(product.currentStock) || 0;
+    const reorderPoint = calculateROP(product);
 
-    if(stock===0){
+    if (stock <= 0) {
       return "outOfStock";
-    }else if (stock <= reorderPoint){
+    } else if (stock <= reorderPoint) {
       return "lowStock";
     } else {
       return "inStock";
-    }
-  }
-
-  async function getTransactions(){
-    try{
-      const response = await fetch("http://localhost/inventory/server/transactions/getTransaction.php", {
-        credentials: "include"
-      });
-      const data = await response.json();
-
-      setTransactions(Array.isArray(data.transactions) ? data.transactions : []);
-    }catch(error){
-      console.error(error);
-      setTransactions([]);
-    }
-  }
-
-  async function addTransaction(productId, transactionType, quantity) {
-    const formData = new FormData();
-
-    formData.append("product_id", productId);
-    formData.append("transaction_type", transactionType);
-    formData.append("quantity", quantity);
-
-    try {
-      const response = await fetch(
-        "http://localhost/inventory/server/transactions/addTransaction.php",
-        {
-          method: "POST",
-          body: formData,
-          credentials: "include"
-        }
-      );
-
-      const data = await response.json();
-
-      if (data.success) {
-        await Promise.all([getTransactions(), getItems()]);
-      }
-
-      return data;
-
-    } catch (error) {
-      console.error("Error adding transaction:", error);
-
-      return { success: false, message: "Could not reach the server" };
     }
   }
 
@@ -252,12 +280,17 @@ export function ProductProvider({ children }) {
       deleteProduct,
       categories,
 
-      transactions,
-      getTransactions, addTransaction,
+      // Re-fetch products from the backend. TransactionContext uses this
+      // (as `refreshProducts`) after a successful transaction so dashboard
+      // totals and stock levels always reflect the server.
+      getItems,
+      refreshProducts: getItems,
+      updateProductStock,
 
       getLowStock, getStatus, getStatusValue,
+      getProductMetrics,
 
-      deleteModal, setDeleteModal,
+      deleteModal, setDeleteModal, openDeleteModal, closeDeleteModal, deleteError,
       getTotalStocks,
       loading
     }}>

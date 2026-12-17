@@ -4,15 +4,14 @@ import { Box, Warehouse, TriangleAlert, MoveRight, ShoppingCart, ChartPie } from
 import 'ldrs/react/Bouncy.css'
 
 import LowStockAlert from "../components/LowStockAlert.jsx"
+import RecentTransaction from "../components/RecentTransaction.jsx"
 
 import { ProductContext } from "../context/ProductContext";
 import { useContext } from "react";
-import RecentTransaction from "../components/RecentTransaction.jsx";
-import { UserContext } from "../context/UserContext.jsx";
 
 export default function Dashbord() {
 
-    const { productList, getTotalStocks, getLowStock, getStatus, lowStocks } = useContext(ProductContext);
+    const { productList, getTotalStocks, getLowStock, getStatus, getProductMetrics } = useContext(ProductContext);
     return (
         <div>
             <h1 className="dashboard heading">Dashboard</h1>
@@ -80,17 +79,21 @@ export default function Dashbord() {
                             </thead>
                             <tbody>
                                 {
-                                    productList.slice(0, 5).map((product) => (
-                                        <tr key={product.id}>
-                                            <td>{product.name}</td>
-                                            <td>{product.category}</td>
-                                            <td>{product.stock}</td>
-                                            <td>{product.eoq}</td>
-                                            <td>{product.eoi}-Days</td>
-                                            <td>{product.rop}</td>
-                                            <td>{getStatus(product)}</td>
-                                        </tr>
-                                    ))
+                                    productList.slice(0, 5).map((product) => {
+                                        const metrics = getProductMetrics(product);
+
+                                        return (
+                                            <tr key={product.productId}>
+                                                <td>{product.productName}</td>
+                                                <td>{product.category}</td>
+                                                <td>{product.currentStock}</td>
+                                                <td>{metrics.eoq}</td>
+                                                <td>{metrics.eoi}-Days</td>
+                                                <td>{metrics.rop}</td>
+                                                <td>{getStatus(product)}</td>
+                                            </tr>
+                                        );
+                                    })
                                 }
                             </tbody>
                         </table>

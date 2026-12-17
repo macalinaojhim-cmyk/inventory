@@ -1,10 +1,12 @@
 import Sidebar from "./components/Sidebar"
 import Dashboard from "./pages/Dashboard"
 import Products from "./pages/Products"
+import Transactions from "./pages/Transactions"
 import { BrowserRouter, Routes, Route } from "react-router-dom"
 import { ProductProvider } from "./context/ProductContext"
+import { TransactionProvider } from "./context/TransactionContext"
 import { UserContext } from "./context/UserContext"
-import { useContext, useEffect } from "react";
+import { useContext } from "react";
 import Login from "./pages/Login"
 import { Bouncy } from 'ldrs/react'
 
@@ -29,6 +31,9 @@ function App() {
 
   return (
     <ProductProvider>
+      {/* TransactionProvider consumes ProductContext (one-way), so it must
+          be nested inside ProductProvider and never vice versa. */}
+      <TransactionProvider>
       <BrowserRouter>
         <div className="content">
           <aside>
@@ -39,10 +44,12 @@ function App() {
             <Routes>
               <Route path="/" element={<Dashboard />} />
               <Route path="/products" element={<Products />} />
+              <Route path="/transactions" element={<Transactions />} />
             </Routes>
           </main>
         </div>
       </BrowserRouter>
+      </TransactionProvider>
     </ProductProvider>
   );
 }
