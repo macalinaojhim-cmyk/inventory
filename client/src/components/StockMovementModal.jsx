@@ -2,16 +2,17 @@ import { useContext, useState } from "react";
 import { ProductContext } from "../context/ProductContext";
 
 export default function StockMovementModal({ product, defaultType = "STOCK IN", suggestedQuantity, onClose }) {
-    const { addTransaction } = useContext(ProductContext);
+    const { adjustStock } = useContext(ProductContext);
     const [transactionType, setTransactionType] = useState(defaultType);
     const [quantity, setQuantity] = useState(suggestedQuantity ?? "");
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
 
     const isStockIn = transactionType === "STOCK IN";
+    const currentStock = Number(product.currentStock) || 0;
     const amount = Number(quantity);
     const projectedStock = Number.isFinite(amount) && amount > 0
-        ? (isStockIn ? Number(product.stock) + amount : Number(product.stock) - amount)
+        ? (isStockIn ? currentStock + amount : currentStock - amount)
         : null;
 
     async function handleSubmit(e) {
@@ -24,16 +25,23 @@ export default function StockMovementModal({ product, defaultType = "STOCK IN", 
             return;
         }
 
+        if (!isStockIn && amount > currentStock) {
+            setError("Stock cannot go below zero.");
+            return;
+        }
+
         setSaving(true);
         setError("");
 
         try {
-            const result = await addTransaction(product.id, transactionType, amount);
+            // Updates the product's currentStock through PUT /products/:id.
+            // No transaction history is recorded.
+            const result = await adjustStock(product, amount, transactionType);
 
             if (result?.success) {
                 onClose();
             } else {
-                setError(result?.message ?? "Failed to record transaction.");
+                setError(result?.message ?? "Failed to update stock.");
             }
         } finally {
             setSaving(false);
@@ -45,7 +53,7 @@ export default function StockMovementModal({ product, defaultType = "STOCK IN", 
             <div className="edit-modal">
                 <div className="no-edit">
                     <h2>Stock Movement</h2>
-                    <h3>{product.name}</h3>
+                    <h3>{product.productName}</h3>
                 </div>
                 <div className="modal-content">
                     <div className="edit-product-form">
@@ -79,7 +87,7 @@ export default function StockMovementModal({ product, defaultType = "STOCK IN", 
                             </div>
 
                             <p className="movement-current-stock">
-                                Current stock: <strong>{product.stock}</strong> units
+                                Current stock: <strong>{currentStock}</strong> units
                                 {projectedStock !== null && (
                                     <> &rarr; <strong>{projectedStock}</strong> units</>
                                 )}

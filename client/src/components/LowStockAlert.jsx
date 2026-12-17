@@ -6,7 +6,7 @@ import StockMovementModal from "./StockMovementModal";
 import { TriangleAlert, ArrowRight } from "lucide-react";
 
 export default function LowStockAlert() {
-    const { getLowStock } = useContext(ProductContext);
+    const { getLowStock, getProductMetrics } = useContext(ProductContext);
     const [reorderItem, setReorderItem] = useState(null);
 
     return (
@@ -25,16 +25,20 @@ export default function LowStockAlert() {
             </div>
             <div className="low-stock-alert-content">
 
-                {getLowStock().slice(0, 5).map((item) => (
-                    <div key={item.id}>
-                        <div className="stock-details">
-                            <h4 className="item">{item.name}</h4>
-                            <p className="stock-rop-eoq">Stock: <span style={{ color: 'red' }}>{item.stock}</span> | ROP: <span style={{ color: 'red' }}>{item.rop}</span> | Stock will last for <span style={{ color: 'red' }}>{item.dsr}</span> days</p>
-                            <p className="stock-rop-eoq">Recommended Quantity: {item.eoq}</p>
+                {getLowStock().slice(0, 5).map((item) => {
+                    const metrics = getProductMetrics(item);
+
+                    return (
+                        <div key={item.productId}>
+                            <div className="stock-details">
+                                <h4 className="item">{item.productName}</h4>
+                                <p className="stock-rop-eoq">Stock: <span style={{ color: 'red' }}>{item.currentStock}</span> | ROP: <span style={{ color: 'red' }}>{metrics.rop}</span> | Stock will last for <span style={{ color: 'red' }}>{metrics.daysOfStockRemaining ?? "—"}</span> days</p>
+                                <p className="stock-rop-eoq">Recommended Quantity: {metrics.eoq}</p>
+                            </div>
+                            <button onClick={() => setReorderItem(item)}>Reorder</button>
                         </div>
-                        <button onClick={() => setReorderItem(item)}>Reorder</button>
-                    </div>
-                ))}
+                    );
+                })}
 
             </div>
 
@@ -42,7 +46,7 @@ export default function LowStockAlert() {
                 <StockMovementModal
                     product={reorderItem}
                     defaultType="STOCK IN"
-                    suggestedQuantity={reorderItem.eoq}
+                    suggestedQuantity={getProductMetrics(reorderItem).eoq}
                     onClose={() => setReorderItem(null)}
                 />
             )}

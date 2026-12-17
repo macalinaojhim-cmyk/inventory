@@ -29,7 +29,7 @@ function getPageNumbers(current, total, span = 1) {
 
 function Products() {
   const [showModal, setShowModal] = useState(false);
-  const { productList, addProduct, loading, categories, getStatus, getStatusValue, deleteModal, setDeleteModal } = useContext(ProductContext);
+  const { productList, addProduct, loading, categories, getStatus, getStatusValue, deleteModal, setDeleteModal, getProductMetrics } = useContext(ProductContext);
 
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState("Others");
@@ -37,6 +37,7 @@ function Products() {
   const [leadTime, setLeadTime] = useState(0);
   const [costPerOrder, setCostPerOrder] = useState(0);
   const [holdingCost, setHoldingCost] = useState(0);
+  const [currentStock, setCurrentStock] = useState(0);
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -71,7 +72,7 @@ function Products() {
   const pageEnd = Math.min(pageStart + PRODUCTS_PER_PAGE, filteredProducts.length);
   const paginatedProducts = filteredProducts.slice(pageStart, pageEnd);
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
   e.preventDefault();
 
   const newProduct = {
@@ -80,10 +81,16 @@ function Products() {
     annualDemand: Number(annualDemand),
     leadTime: Number(leadTime),
     costPerOrder: Number(costPerOrder),
-    holdingCost: Number(holdingCost)
+    holdingCost: Number(holdingCost),
+    currentStock: Number(currentStock)
   };
 
-  addProduct(newProduct);
+  const result = await addProduct(newProduct);
+
+  if (!result?.success) {
+    alert(result?.message ?? "Failed to add product");
+    return;
+  }
 
   setProductName("");
   setCategory("Others");
@@ -91,6 +98,7 @@ function Products() {
   setLeadTime(0);
   setCostPerOrder(0);
   setHoldingCost(0);
+  setCurrentStock(0);
 
   setShowModal(false);
 }
@@ -184,54 +192,58 @@ function Products() {
                     <td colSpan="12">No products found.</td>
                   </tr>
                 ) : (
-                  paginatedProducts.map((product) => (
-                    <tr key={product.productId}>
-                      <td className="product-name">{product.productName}</td>
-                      <td>
-                        <span className="category-badge">{product.category}</span>
-                      </td>
-                      <td>{product.currentStock}</td>
-                      <td>{product.annualDemand / 365}</td>
-                      <td>{product.leadTime} days</td>
-                      <td>₱{Number(product.costPerOrder).toLocaleString()}</td>
-                      <td>₱{Number(product.holdingCost).toLocaleString()}</td>
-                      <td>{product.eoq}</td>
-                      <td>{product.eoi}</td>
-                      <td>{product.rop}</td>
-                      <td>
-                        {getStatus(product)}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          className="table-action-btn"
-                          aria-label={`Record stock movement for ${product.productName}`}
-                          onClick={() => setMovementRow(product)}
-                        >
-                          <ArrowRightLeft size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="table-action-btn"
-                          aria-label={`Edit ${product.productName}`}
-                          onClick={() => setEditRow(product)}
-                        >
-                          <Pencil size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="table-action-btn"
-                          aria-label={`Delete ${product.productName}`}
-                          onClick={() => {
-                            setDeleteId(product.productId);
-                            setDeleteModal(true);
-                          }}
-                        >
-                          <Trash size={15} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))
+                  paginatedProducts.map((product) => {
+                    const metrics = getProductMetrics(product);
+
+                    return (
+                        <tr key={product.productId}>
+                          <td className="product-name">{product.productName}</td>
+                          <td>
+                            <span className="category-badge">{product.category}</span>
+                          </td>
+                          <td>{product.currentStock}</td>
+                          <td>{Number(metrics.dailyDemand.toFixed(2))}</td>
+                          <td>{product.leadTime} days</td>
+                          <td>₱{Number(product.costPerOrder).toLocaleString()}</td>
+                          <td>₱{Number(product.holdingCost).toLocaleString()}</td>
+                          <td>{metrics.eoq}</td>
+                          <td>{metrics.eoi}</td>
+                          <td>{metrics.rop}</td>
+                          <td>
+                            {getStatus(product)}
+                          </td>
+                          <td>
+                            <button
+                              type="button"
+                              className="table-action-btn"
+                              aria-label={`Record stock movement for ${product.productName}`}
+                              onClick={() => setMovementRow(product)}
+                            >
+                              <ArrowRightLeft size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="table-action-btn"
+                              aria-label={`Edit ${product.productName}`}
+                              onClick={() => setEditRow(product)}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="table-action-btn"
+                              aria-label={`Delete ${product.productName}`}
+                              onClick={() => {
+                                setDeleteId(product.productId);
+                                setDeleteModal(true);
+                              }}
+                            >
+                              <Trash size={15} />
+                            </button>
+                          </td>
+                        </tr>
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -396,6 +408,19 @@ function Products() {
                       value={holdingCost}
                       onChange={(e) => setHoldingCost(e.target.value)}
                       placeholder="0.5"
+                      min="0"
+                      required
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="current-stock">Current Stock</label>
+                    <input
+                      id="current-stock"
+                      type="number"
+                      value={currentStock}
+                      onChange={(e) => setCurrentStock(e.target.value)}
+                      placeholder="0"
                       min="0"
                       required
                     />

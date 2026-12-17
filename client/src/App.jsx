@@ -4,7 +4,7 @@ import Products from "./pages/Products"
 import { BrowserRouter, Routes, Route } from "react-router-dom"
 import { ProductProvider } from "./context/ProductContext"
 import { UserContext } from "./context/UserContext"
-import { useContext, useEffect } from "react";
+import { useContext } from "react";
 import Login from "./pages/Login"
 import { Bouncy } from 'ldrs/react'
 
