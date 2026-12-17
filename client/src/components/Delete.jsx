@@ -3,7 +3,7 @@ import { ProductContext } from "../context/ProductContext"
 
 
 export default function Delete({id}){
-    const {setDeleteModal, deleteProduct, deleteError } = useContext(ProductContext);
+    const { closeDeleteModal, deleteProduct, deleteError } = useContext(ProductContext);
     const [error, setError] = useState("");
     const [deleting, setDeleting] = useState(false);
 
@@ -39,7 +39,7 @@ export default function Delete({id}){
                     {displayedError && <p className="movement-error" role="alert">{displayedError}</p>}
                     <div>
                         <button onClick={handleDelete} disabled={deleting}>{deleting ? "Deleting..." : "Yes"}</button>
-                        <button onClick={() => setDeleteModal(false)} disabled={deleting}>No</button>
+                        <button onClick={closeDeleteModal} disabled={deleting}>No</button>
                     </div>
                 </div>
             </div>

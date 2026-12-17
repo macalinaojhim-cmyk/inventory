@@ -30,7 +30,7 @@ function getPageNumbers(current, total, span = 1) {
 
 function Products() {
   const [showModal, setShowModal] = useState(false);
-  const { productList, addProduct, loading, categories, getStatus, getStatusValue, deleteModal, setDeleteModal, getProductMetrics } = useContext(ProductContext);
+  const { productList, addProduct, loading, categories, getStatus, getStatusValue, deleteModal, openDeleteModal, getProductMetrics } = useContext(ProductContext);
 
   const [productName, setProductName] = useState("");
   const [category, setCategory] = useState("Others");
@@ -244,7 +244,7 @@ function Products() {
                               aria-label={`Delete ${product.productName}`}
                               onClick={() => {
                                 setDeleteId(product.productId);
-                                setDeleteModal(true);
+                                openDeleteModal();
                               }}
                             >
                               <Trash size={15} />

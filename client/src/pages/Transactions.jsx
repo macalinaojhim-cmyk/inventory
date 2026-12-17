@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bouncy } from 'ldrs/react'
 import 'ldrs/react/Bouncy.css'
@@ -55,24 +55,21 @@ function Transactions() {
   const productIdParam = searchParams.get("productId");
   const productNameParam = searchParams.get("productName") ?? "";
 
+  // Separate loading/error state for the product-specific history so it is
+  // never conflated with the global transaction loading/error.
   const [productTransactions, setProductTransactions] = useState(null);
+  const [productTransactionsLoading, setProductTransactionsLoading] = useState(false);
   const [productTransactionsError, setProductTransactionsError] = useState("");
 
-  useEffect(() => {
-    if (!productIdParam) {
-      setProductTransactions(null);
-      setProductTransactionsError("");
-      return;
-    }
+  const loadProductTransactions = useCallback(async (productId) => {
+    // Clear stale results/errors from the previously selected product
+    // before fetching the new one.
+    setProductTransactions(null);
+    setProductTransactionsError("");
+    setProductTransactionsLoading(true);
 
-    let cancelled = false;
-
-    async function loadProductTransactions() {
-      const result = await getProductTransactions(productIdParam);
-
-      if (cancelled) {
-        return;
-      }
+    try {
+      const result = await getProductTransactions(productId);
 
       if (result?.success) {
         setProductTransactions(result.data);
@@ -81,14 +78,25 @@ function Transactions() {
         setProductTransactions(null);
         setProductTransactionsError(result?.message ?? "Failed to load product transactions.");
       }
+    } finally {
+      setProductTransactionsLoading(false);
+    }
+  }, [getProductTransactions]);
+
+  useEffect(() => {
+    if (!productIdParam) {
+      // Leaving the product filter: drop any per-product results and state.
+      setProductTransactions(null);
+      setProductTransactionsError("");
+      setProductTransactionsLoading(false);
+      return;
     }
 
-    loadProductTransactions();
+    loadProductTransactions(productIdParam);
 
-    return () => {
-      cancelled = true;
-    };
-  }, [productIdParam, getProductTransactions]);
+    // Stale results from a previously selected product are cleared by
+    // loadProductTransactions before the new fetch resolves.
+  }, [productIdParam, loadProductTransactions]);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -110,7 +118,7 @@ function Transactions() {
     return product?.productName ?? "";
   }, [productIdParam, productNameParam, productList]);
 
-  // When a productId is requested, prefer the dedicated per-product fetch;
+  // When a productId is requested, use the dedicated per-product fetch;
   // otherwise use the full history from context. Filtering and pagination
   // are client-side because the backend returns the complete list.
   const sourceTransactions = productIdParam
@@ -137,10 +145,31 @@ function Transactions() {
   const pageEnd = Math.min(pageStart + TRANSACTIONS_PER_PAGE, filteredTransactions.length);
   const paginatedTransactions = filteredTransactions.slice(pageStart, pageEnd);
 
-  const displayedError = productIdParam ? productTransactionsError : error;
+  const isProductFilterActive = Boolean(productIdParam);
+
+  // Loading/error for the view actually being shown.
+  const displayLoading = isProductFilterActive
+    ? productTransactionsLoading
+    : loading;
+
+  const displayError = isProductFilterActive
+    ? productTransactionsError
+    : error;
 
   function clearProductFilter() {
     setSearchParams({});
+  }
+
+  /**
+   * Retry must target the selected product's history when a product filter
+   * is active; otherwise it re-fetches the global history.
+   */
+  function handleRetry() {
+    if (isProductFilterActive) {
+      loadProductTransactions(productIdParam);
+    } else {
+      getTransactions();
+    }
   }
 
   return (
@@ -173,7 +202,7 @@ function Transactions() {
           </div>
         </div>
 
-        {productIdParam && (
+        {isProductFilterActive && (
           <div className="transactions-product-filter">
             <p>
               Showing transactions for{" "}
@@ -186,7 +215,7 @@ function Transactions() {
         )}
 
         <div className="products-table-table">
-          {loading ? (
+          {displayLoading ? (
             <div className="loading">
               <Bouncy
                 size="45"
@@ -194,10 +223,10 @@ function Transactions() {
                 color="black"
               />
             </div>
-          ) : displayedError ? (
+          ) : displayError ? (
             <div className="transactions-state">
-              <p className="movement-error">{displayedError}</p>
-              <button type="button" onClick={() => getTransactions()}>
+              <p className="movement-error">{displayError}</p>
+              <button type="button" onClick={handleRetry}>
                 Retry
               </button>
             </div>

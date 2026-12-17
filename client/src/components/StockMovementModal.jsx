@@ -28,6 +28,11 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
     const [saving, setSaving] = useState(false);
     const [refreshing, setRefreshing] = useState(false);
     const [error, setError] = useState("");
+    const [warning, setWarning] = useState("");
+    // After an ambiguous failure the POST outcome is unknown. Keep the
+    // submission blocked until the user has successfully refreshed and can
+    // verify stock/history; only then may they record another movement.
+    const [awaitingVerification, setAwaitingVerification] = useState(false);
 
     // Ref guard so a fast double-submit cannot fire two POSTs before
     // the `saving` state has re-rendered.
@@ -55,16 +60,20 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
             validationError = `Enter a positive whole number between 1 and ${MAX_TRANSACTION_VALUE}.`;
         } else if (!isStockIn && amount > currentStock) {
             validationError = `Stock-out quantity cannot exceed current stock (${currentStock}).`;
+        } else if (isStockIn && currentStock + amount > MAX_TRANSACTION_VALUE) {
+            // Backend rejects overflow (HTTP 409) when the projected stock
+            // would exceed the maximum allowed integer.
+            validationError = `Stock-in would exceed the maximum stock of ${MAX_TRANSACTION_VALUE}. Current stock is ${currentStock}.`;
         }
     }
 
     const busy = saving || refreshing;
-    const canSubmit = !busy && hasPositiveIntegerQuantity && !validationError;
+    const canSubmit = !busy && !awaitingVerification && hasPositiveIntegerQuantity && !validationError;
 
     async function handleSubmit(e) {
         e.preventDefault();
 
-        if (submittingRef.current || busy) {
+        if (submittingRef.current || busy || awaitingVerification) {
             return;
         }
 
@@ -78,9 +87,15 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
             return;
         }
 
+        if (isStockIn && currentStock + amount > MAX_TRANSACTION_VALUE) {
+            setError(`Stock-in would exceed the maximum stock of ${MAX_TRANSACTION_VALUE}. Current stock is ${currentStock}.`);
+            return;
+        }
+
         submittingRef.current = true;
         setSaving(true);
         setError("");
+        setWarning("");
 
         try {
             const result = await addTransaction({
@@ -90,6 +105,15 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
             });
 
             if (result?.success) {
+                if (result?.refreshFailed) {
+                    // The transaction was created, but stock/history could
+                    // not be re-fetched. Keep the modal open, block further
+                    // submissions, and let the user retry only the refresh.
+                    setWarning(result?.warning ?? "The transaction was recorded, but stock and history could not be refreshed.");
+                    setAwaitingVerification(true);
+                    return;
+                }
+
                 // Close only after successful transaction creation.
                 onClose();
                 return;
@@ -100,24 +124,79 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
             // allowing another attempt. Never auto-retry the POST — after
             // an ambiguous network failure a retry could duplicate it.
             const backendMessage = result?.message ?? "Failed to record stock movement.";
-            const refreshNotice = result?.ambiguous
-                ? " The request outcome is unknown, so stock and history have been refreshed. Please check them before trying again."
-                : " Stock and history have been refreshed.";
-
-            setError(`${backendMessage}${refreshNotice}`);
 
             setRefreshing(true);
 
+            let refreshResult;
+
             try {
-                await refreshAll();
+                refreshResult = await refreshAll();
             } catch (refreshError) {
                 console.error("Error refreshing stock and history:", refreshError);
             } finally {
                 setRefreshing(false);
             }
+
+            if (!refreshResult?.success) {
+                // Do NOT claim stock and history were refreshed when the
+                // refresh itself failed.
+                setError(
+                    `${backendMessage} Stock and transaction history could not be refreshed, so the displayed values may be outdated. Check the product stock and transaction history, then retry the refresh.`
+                );
+                setAwaitingVerification(true);
+
+                return;
+            }
+
+            setError(backendMessage);
+
+            if (result?.ambiguous) {
+                // POST outcome unknown — block another submission until the
+                // user has refreshed and can verify the result.
+                setError(
+                    `${backendMessage} The request outcome is unknown. Stock and history were refreshed; verify them before recording another movement.`
+                );
+                setAwaitingVerification(true);
+
+                return;
+            }
+
+            setError(`${backendMessage} Stock and history have been refreshed.`);
         } finally {
             submittingRef.current = false;
             setSaving(false);
+        }
+    }
+
+    /**
+     * Dedicated refresh: re-fetches only stock + history (never the POST).
+     * Clears the verification gate only after a successful refresh, so the
+     * user can first inspect the refreshed values.
+     */
+    async function handleRefresh() {
+        if (busy) {
+            return;
+        }
+
+        setRefreshing(true);
+        setError("");
+        setWarning("");
+
+        try {
+            const refreshResult = await refreshAll();
+
+            if (refreshResult?.success) {
+                setAwaitingVerification(false);
+                setError("");
+            } else {
+                setError("Stock and history could not be refreshed. Please try again before recording another movement.");
+            }
+        } catch (refreshError) {
+            console.error("Error refreshing stock and history:", refreshError);
+
+            setError("Stock and history could not be refreshed. Please try again before recording another movement.");
+        } finally {
+            setRefreshing(false);
         }
     }
 
@@ -140,8 +219,9 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
                                         onChange={(e) => {
                                             setTransactionType(e.target.value);
                                             setError("");
+                                            setWarning("");
                                         }}
-                                        disabled={busy}
+                                        disabled={busy || awaitingVerification}
                                     >
                                         <option value={TRANSACTION_TYPES.STOCK_IN}>Stock In</option>
                                         <option value={TRANSACTION_TYPES.STOCK_OUT}>Stock Out</option>
@@ -161,9 +241,10 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
                                         onChange={(e) => {
                                             setQuantity(e.target.value);
                                             setError("");
+                                            setWarning("");
                                         }}
                                         placeholder="0"
-                                        disabled={busy}
+                                        disabled={busy || awaitingVerification}
                                         required
                                     />
                                 </div>
@@ -176,13 +257,28 @@ export default function StockMovementModal({ product, defaultType = TRANSACTION_
                                 )}
                             </p>
 
-                            {validationError && !error && <p className="movement-error">{validationError}</p>}
+                            {awaitingVerification && (
+                                <p className="movement-warning" role="status">
+                                    Verify the refreshed stock and transaction history before recording another movement.
+                                </p>
+                            )}
+
+                            {validationError && !error && !warning && <p className="movement-error">{validationError}</p>}
+                            {warning && <p className="movement-warning">{warning}</p>}
                             {error && <p className="movement-error">{error}</p>}
                             {refreshing && <p className="movement-current-stock">Refreshing stock and history&hellip;</p>}
 
                             <div className="btn-container">
                                 <button type="submit" className="add-btn" disabled={!canSubmit}>
                                     {saving ? "Saving..." : refreshing ? "Refreshing..." : "Record Movement"}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="cancel-btn"
+                                    onClick={handleRefresh}
+                                    disabled={busy}
+                                >
+                                    {refreshing ? "Refreshing..." : "Refresh Stock & History"}
                                 </button>
                                 <button type="button" className="cancel-btn" onClick={onClose} disabled={busy}>Cancel</button>
                             </div>

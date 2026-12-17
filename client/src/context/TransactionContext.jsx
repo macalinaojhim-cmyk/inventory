@@ -149,6 +149,11 @@ export function TransactionProvider({ children }) {
    * especially after an ambiguous network error, where a retry could
    * create a duplicate transaction. Callers should refresh (refreshAll)
    * before allowing another attempt.
+   *
+   * If the POST succeeds but the follow-up GETs fail, the result stays
+   * `{ success: true }` with `refreshFailed: true` and a `warning` — a
+   * successful transaction is never reported as failed because of a later
+   * refresh error. Callers retry only the refresh, never the POST.
    */
   const addTransaction = useCallback(async (productIdOrPayload, typeArg, quantityArg) => {
     const payload =
@@ -199,7 +204,29 @@ export function TransactionProvider({ children }) {
         updateProductStock(data?.productId ?? productId, Number(updatedStock));
       }
 
-      await refreshAll();
+      const refreshResult = await refreshAll();
+
+      if (!refreshResult?.success) {
+        // The transaction WAS created — report it as such. The follow-up
+        // GETs failed, so surface a warning and let the caller retry only
+        // the refresh, never the POST.
+        const failedParts = [
+          refreshResult?.transactionsResult?.success === false ? "transaction history" : null,
+          refreshResult?.productsResult?.success === false ? "product stock" : null,
+        ].filter(Boolean);
+
+        const warning =
+          failedParts.length > 0
+            ? ` The ${failedParts.join(" and ")} could not be refreshed. Retry the refresh to confirm the updated stock and history.`
+            : " The stock and history could not be refreshed. Retry the refresh to confirm the updated stock and history.";
+
+        return {
+          success: true,
+          data,
+          refreshFailed: true,
+          warning,
+        };
+      }
 
       return { success: true, data };
     } catch (err) {

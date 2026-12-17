@@ -58,6 +58,18 @@
   margin: 0 0 12px;
 }
 
+/* Stock movement modal warnings (successful transaction but refresh
+   failed, or an ambiguous failure awaiting verification). */
+.edit-modal-overlay .movement-warning {
+  margin: 12px 0 0;
+  color: #b45309;
+  font-size: 13px;
+}
+
+.edit-modal-overlay .movement-warning[role="status"] {
+  margin-top: 16px;
+}
+
 @media (max-width: 768px) {
   .transactions-product-filter {
     align-items: stretch;

@@ -57,6 +57,18 @@ export function ProductProvider({ children }) {
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
+  // Opening or closing the confirmation modal clears any previous error so
+  // a message from one product is never shown for another product.
+  const openDeleteModal = useCallback(() => {
+    setDeleteError("");
+    setDeleteModal(true);
+  }, []);
+
+  const closeDeleteModal = useCallback(() => {
+    setDeleteModal(false);
+    setDeleteError("");
+  }, []);
+
   const [categories, setCategories] = useState([]);
 
   const getItems = useCallback(async () => {
@@ -278,7 +290,7 @@ export function ProductProvider({ children }) {
       getLowStock, getStatus, getStatusValue,
       getProductMetrics,
 
-      deleteModal, setDeleteModal, deleteError,
+      deleteModal, setDeleteModal, openDeleteModal, closeDeleteModal, deleteError,
       getTotalStocks,
       loading
     }}>
